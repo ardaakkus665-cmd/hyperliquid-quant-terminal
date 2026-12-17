@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>fomo-tracker — zsh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #09090b;
+      --bg-terminal: #000000;
+      --bg-titlebar: #161618;
+      --border-subtle: #26262a;
+      --text-primary: #ffffff;
+      --text-muted: #71717a;
+      --text-dim: #52525b;
+      --accent-buy: #4ade80;
+      --accent-sell: #f87171;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-outer);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .terminal-window {
+      width: 100%;
+      max-width: 1080px;
+      height: 100%;
+      max-height: 780px;
+      background-color: var(--bg-terminal);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .titlebar {
+      background-color: var(--bg-titlebar);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .titlebar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .traffic-lights { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot-red { background: #ff5f56; }
+    .dot-yellow { background: #ffbd2e; }
+    .dot-green { background: #27c93f; }
+    .window-title { font-size: 12px; color: #a1a1aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .titlebar-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .term-btn {
+      background: transparent;
+      border: 1px solid #2e2e32;
+      color: #a1a1aa;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .term-btn:hover { border-color: #52525b; color: #ffffff; background: #1f1f23; }
+    .term-btn.active { border-color: #ffffff; color: #ffffff; background: #18181b; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; display: inline-block; animation: pulse 1.6s infinite; }
+    .live-dot.paused { background: #71717a; animation: none; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .filter-bar {
+      background: #050505;
+      border-bottom: 1px solid #18181b;
+      padding: 7px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .trader-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .trader-pill {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .trader-pill:hover { color: #e4e4e7; background: #121214; }
+    .trader-pill.active { color: #ffffff; border-color: #3f3f46; background: #141416; }
+    .min-filter-wrap { display: flex; align-items: center; gap: 6px; }
+    .min-select {
+      background: #09090b;
+      border: 1px solid #27272a;
+      color: #e4e4e7;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Consensus Bar & Sentiment */
+    .consensus-bar {
+      background: #040405;
+      border-bottom: 1px solid #18181b;
+      padding: 8px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .consensus-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .consensus-title-wrap { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .consensus-pulse { width: 7px; height: 7px; border-radius: 50%; background: #444; display: inline-block; transition: background 0.2s, box-shadow 0.2s; }
+    .consensus-pulse.active { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.75); }
+    .consensus-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #a1a1aa; }
+    .consensus-count-badge { font-size: 10px; padding: 2px 6px; border-radius: 3px; background: #0f0f12; border: 1px solid #27272a; color: #a1a1aa; }
+    .sentiment-wrap { flex: 1; min-width: 220px; max-width: 460px; display: flex; flex-direction: column; gap: 4px; }
+    .sentiment-meta { display: flex; align-items: center; justify-content: space-between; font-size: 10px; line-height: 1; }
+    .sentiment-long-txt { color: #4ade80; font-weight: 600; }
+    .sentiment-short-txt { color: #f87171; font-weight: 600; }
+    .sentiment-bias { font-size: 9px; padding: 1px 5px; border-radius: 2px; border: 1px solid #27272a; color: #a1a1aa; background: #09090b; }
+    .sentiment-bias.bull { color: #4ade80; border-color: rgba(74, 222, 128, 0.35); }
+    .sentiment-bias.bear { color: #f87171; border-color: rgba(248, 113, 113, 0.35); }
+    .sentiment-track { width: 100%; height: 5px; background: #141416; border-radius: 2px; overflow: hidden; display: flex; border: 1px solid #27272a; }
+    .sentiment-fill-long { height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); transition: width 0.35s ease; }
+    .sentiment-fill-short { height: 100%; background: linear-gradient(90deg, #f87171, #dc2626); transition: width 0.35s ease; }
+    .consensus-notify-btn { display: inline-flex; align-items: center; gap: 6px; background: #09090b; border: 1px solid #27272a; color: #71717a; font-family: inherit; font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 4px; cursor: pointer; }
+    .consensus-notify-btn:hover { border-color: #52525b; color: #ffffff; }
+    .consensus-notify-btn .notify-dot { width: 6px; height: 6px; border-radius: 50%; background: #52525b; }
+    .consensus-notify-btn.enabled { border-color: rgba(74, 222, 128, 0.45); color: #4ade80; background: rgba(74, 222, 128, 0.06); }
+    .consensus-notify-btn.enabled .notify-dot { background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.8); }
+    .consensus-signals-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+    .consensus-empty { font-size: 11px; color: #52525b; letter-spacing: 0.04em; }
+    .consensus-chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px; background: #09090b; border: 1px solid #27272a; border-radius: 4px; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+    .consensus-chip.long { border-left: 2px solid #4ade80; }
+    .consensus-chip.short { border-left: 2px solid #f87171; }
+    .consensus-chip-coin { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: #ffffff; }
+    .consensus-chip-side { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 2px; }
+    .consensus-chip-side.long { color: #4ade80; background: rgba(74, 222, 128, 0.12); }
+    .consensus-chip-side.short { color: #f87171; background: rgba(248, 113, 113, 0.12); }
+    .consensus-chip-ratio { font-size: 10px; font-weight: 700; color: #fbbf24; }
+    .consensus-chip-usd { font-size: 10px; color: #a1a1aa; }
+    .consensus-chip-traders { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: #71717a; border-left: 1px solid #27272a; padding-left: 6px; }
+
+    /* Terminal Body */
+    .terminal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 10px;
+      font-size: 15px;
+      line-height: 1.75;
+      scrollbar-width: thin;
+      scrollbar-color: #27272a #000000;
+    }
+    .terminal-body::-webkit-scrollbar { width: 6px; }
+    .terminal-body::-webkit-scrollbar-track { background: #000000; }
+    .terminal-body::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    .sys-line { color: var(--text-muted); font-size: 13px; margin-bottom: 6px; }
+
+    .trade-row {
+      display: grid;
+      grid-template-columns: 108px 130px 66px 56px 112px 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: background 0.12s ease;
+      animation: fadeSlide 0.18s ease-out;
+    }
+    .trade-row:hover { background: #0d0d0f; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .col-time { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+    .col-trader { color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; text-decoration: underline dotted #3f3f46; text-underline-offset: 4px; }
+    .col-trader:hover { color: #e4e4e7; text-decoration-color: #ffffff; }
+    .col-side { font-weight: 500; letter-spacing: 0.03em; }
+    .side-mono { color: var(--text-primary); }
+    .side-buy { color: var(--accent-buy); }
+    .side-sell { color: var(--accent-sell); }
+    .col-lev { color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .col-lev.is-perp { color: #e4e4e7; }
+    .col-amount { color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; padding-right: 10px; }
+    .col-token { display: inline-flex; align-items: center; gap: 9px; color: var(--text-primary); font-weight: 500; min-width: 0; }
+    .coin-icon { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .action-tag { font-size: 11px; color: var(--text-muted); border: 1px solid #27272a; padding: 1px 5px; border-radius: 3px; margin-left: 6px; letter-spacing: 0.04em; }
+    .pnl-tag { font-size: 12px; margin-left: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pnl-pos { color: var(--accent-buy); }
+    .pnl-neg { color: var(--accent-sell); }
+    .pnl-mono { color: #d4d4d8; }
+    .tx-link { color: var(--text-dim); text-decoration: none; font-size: 11px; margin-left: auto; opacity: 0; transition: opacity 0.15s ease, color 0.15s ease; }
+    .trade-row:hover .tx-link { opacity: 1; }
+    .tx-link:hover { color: #ffffff; }
+
+    .prompt-bar { padding: 10px 20px 16px; display: flex; align-items: center; gap: 10px; background: #000000; border-top: 1px solid #0f0f11; flex-shrink: 0; }
+    .prompt-symbol { color: #ffffff; font-size: 15px; font-weight: 600; user-select: none; }
+    .prompt-input-wrap { position: relative; flex: 1; display: flex; align-items: center; }
+    .prompt-input { width: 100%; background: transparent; border: none; outline: none; color: #ffffff; font-family: var(--font-mono); font-size: 15px; caret-color: #ffffff; }
+    .prompt-input::placeholder { color: #3f3f46; font-size: 13px; }
+    .cursor-block { display: inline-block; width: 9px; height: 18px; background: #ffffff; animation: blink 1s step-end infinite; margin-left: 2px; flex-shrink: 0; }
+    @keyframes blink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+
+    /* Modals */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { width: 100%; max-width: 620px; background: #0a0a0c; border: 1px solid #27272a; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9); }
+    .modal-header { background: #141416; border-bottom: 1px solid #27272a; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; gap: 10px; flex-wrap: wrap; }
+    .modal-close { background: transparent; border: none; color: #a1a1aa; font-family: var(--font-mono); font-size: 14px; cursor: pointer; padding: 2px 6px; }
+    .modal-close:hover { color: #ffffff; }
+    .modal-content { padding: 16px; display: flex; flex-direction: column; gap: 14px; max-height: 76vh; overflow-y: auto; }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.05em; }
+    .trader-config-row { display: grid; grid-template-columns: 150px 1fr; gap: 8px; }
+    .cfg-input { background: #000000; border: 1px solid #27272a; color: #ffffff; font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; border-radius: 6px; outline: none; width: 100%; }
+    .cfg-input:focus { border-color: #ffffff; }
+    .cfg-hint { font-size: 11px; color: #71717a; line-height: 1.5; }
+    .modal-footer { padding: 12px 16px; border-top: 1px solid #27272a; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #0e0e10; }
+    .btn-primary { background: #ffffff; color: #000000; border: none; font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 6px; cursor: pointer; }
+    .btn-primary:hover { background: #e4e4e7; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .stat-card { background: #000000; border: 1px solid #27272a; border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .stat-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-val { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: #ffffff; }
+    .period-tabs { display: flex; align-items: center; gap: 6px; }
+    .history-list { background: #000000; border: 1px solid #1f1f23; border-radius: 6px; max-height: 260px; overflow-y: auto; padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+    .history-row { display: grid; grid-template-columns: 108px 54px 44px 86px 1fr auto; align-items: center; gap: 8px; padding: 4px 4px; border-bottom: 1px solid #111114; }
+    .history-row:last-child { border-bottom: none; }
+    .finder-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .finder-log { background: #000000; border: 1px solid #1f1f23; border-radius: 6px; padding: 10px; font-size: 12px; color: #a1a1aa; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .finder-match { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #09090b; border: 1px solid #27272a; padding: 8px 10px; border-radius: 6px; color: #ffffff; flex-wrap: wrap; }
+
+    /* Positions & Liquidation */
+    .pos-margin-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .pos-margin-bar-track { width: 100%; height: 4px; background: #18181b; border-radius: 2px; overflow: hidden; margin-top: 4px; }
+    .pos-margin-bar-fill { height: 100%; background: #4ade80; transition: width 0.25s ease; }
+    .pos-table-wrap { overflow: auto; max-height: 48vh; border: 1px solid #1f1f23; border-radius: 6px; background: #000000; }
+    .pos-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    .pos-table th { position: sticky; top: 0; background: #0c0c0e; color: #a1a1aa; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; text-align: right; padding: 9px 10px; border-bottom: 1px solid #27272a; z-index: 1; }
+    .pos-table th:nth-child(1), .pos-table th:nth-child(2), .pos-table th:nth-child(3) { text-align: left; }
+    .pos-table td { padding: 8px 10px; text-align: right; border-bottom: 1px solid #141416; vertical-align: middle; }
+    .pos-table td:nth-child(1), .pos-table td:nth-child(2), .pos-table td:nth-child(3) { text-align: left; }
+    .pos-table tbody tr:hover { background: #0d0d10; }
+    .pos-side-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 700; }
+    .pos-side-long { color: #4ade80; background: rgba(74, 222, 128, 0.12); border: 1px solid rgba(74, 222, 128, 0.3); }
+    .pos-side-short { color: #f87171; background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.3); }
+    .pos-dist-crit { color: #f87171; font-weight: 700; }
+    .pos-dist-warn { color: #fbbf24; font-weight: 600; }
+    .pos-dist-safe { color: #4ade80; }
+
+    /* Backtest Simulator */
+    .bt-controls { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; }
+    .bt-status-line { font-size: 11px; color: #a1a1aa; padding: 8px 10px; border: 1px solid #1f1f23; border-radius: 6px; background: #040405; }
+    .bt-status-line.is-error { color: #f87171; border-color: #3a1414; }
+    .bt-status-line.is-ok { color: #4ade80; border-color: #143322; }
+    .bt-metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .bt-chart-panel { border: 1px solid #1f1f23; border-radius: 6px; background: #000000; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .bt-chart-header { display: flex; justify-content: space-between; font-size: 11px; color: #71717a; }
+    .bt-chart-svg { width: 100%; height: auto; display: block; }
+
+    .toast { position: fixed; bottom: 24px; right: 24px; background: #18181b; border: 1px solid #3f3f46; color: #ffffff; font-size: 12px; padding: 8px 14px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 60; }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 720px) {
+      .app-shell { padding: 0; }
+      .terminal-window { max-height: 100%; border-radius: 0; border: none; }
+      .terminal-body { padding: 12px 12px 8px; font-size: 13px; }
+      .trade-row { grid-template-columns: 78px 94px 54px 42px 84px 1fr; gap: 5px; }
+      .col-amount { padding-right: 4px; }
+      .action-tag, .tx-link { display: none; }
+      .trader-config-row { grid-template-columns: 1fr; }
+      .stats-grid, .finder-grid, .pos-margin-summary, .bt-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .bt-controls { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="terminal-window">
+      <div class="titlebar">
+        <div class="titlebar-left">
+          <div class="traffic-lights">
+            <span class="dot dot-red"></span>
+            <span class="dot dot-yellow"></span>
+            <span class="dot dot-green"></span>
+          </div>
+          <div class="window-title" id="windowTitle">fomo-tracker — zsh (live)</div>
+        </div>
+        <div class="titlebar-controls">
+          <button class="term-btn active" id="btnToggleStream" title="Akışı duraklat / başlat">
+            <span class="live-dot" id="liveDot"></span>
+            <span id="streamLabel">LIVE</span>
+          </button>
+          <button class="term-btn" id="btnRefreshNow" title="Şimdi canlı veri çek">yenile</button>
+          <button class="term-btn" id="btnSound" title="Yeni işlemde terminal sesi">ses:off</button>
+          <button class="term-btn" id="btnClear" title="Ekranı temizle">clear</button>
+          <button class="term-btn" id="openPositionsBtn" title="Canlı Açık Pozisyonlar &amp; Likidasyon">pozisyonlar</button>
+          <button class="term-btn" id="openBacktestBtn" title="Copy-Trade Risk &amp; Backtest Simülatörü">backtest</button>
+          <button class="term-btn" id="btnQuant" title="Düzenli kazanan Hyperliquid cüzdanlarını bul">quant</button>
+          <button class="term-btn" id="btnFinder" title="Hyperliquid açık pozisyondan cüzdan ara">cüzdan bul</button>
+          <button class="term-btn" id="btnConfig" title="4 kişi ve RPC ayarları">wallets</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="trader-pills" id="traderPills"></div>
+        <div class="min-filter-wrap">
+          <select class="min-select" id="typeFilterSelect" title="İşlem türü">
+            <option value="ALL">tüm işlemler</option>
+            <option value="PERP">sadece long/short</option>
+            <option value="SPOT">sadece spot</option>
+          </select>
+          <span>min:</span>
+          <select class="min-select" id="minAmountSelect">
+            <option value="0">$0+</option>
+            <option value="1000">$1k+</option>
+            <option value="5000">$5k+</option>
+            <option value="10000">$10k+</option>
+            <option value="25000">$25k+</option>
+          </select>
+        </div>
+      </div>
+
+      <section id="consensusBar" class="consensus-bar" aria-label="İstatistiksel Konsensüs">
+        <div class="consensus-top">
+          <div class="consensus-title-wrap">
+            <span class="consensus-pulse" id="consensusPulse"></span>
+            <span class="consensus-label">CONSENSUS</span>
+            <span class="consensus-count-badge" id="consensusCountBadge">0 SİNYAL</span>
+          </div>
+          <div class="sentiment-wrap" title="4 Trader Toplam Açık Pozisyon Ağırlığı">
+            <div class="sentiment-meta">
+              <span class="sentiment-long-txt" id="sentimentLongText">LONG 50% ($0)</span>
+              <span class="sentiment-bias" id="sentimentBiasBadge">NEUTRAL</span>
+              <span class="sentiment-short-txt" id="sentimentShortText">($0) 50% SHORT</span>
+            </div>
+            <div class="sentiment-track">
+              <div class="sentiment-fill-long" id="sentimentFillLong" style="width: 50%"></div>
+              <div class="sentiment-fill-short" id="sentimentFillShort" style="width: 50%"></div>
+            </div>
+          </div>
+          <button type="button" id="consensusNotifyBtn" class="consensus-notify-btn" title="Konsensüs masaüstü bildirimi">
+            <span class="notify-dot"></span>
+            <span id="consensusNotifyLabel">ALERT: OFF</span>
+          </button>
+        </div>
+        <div class="consensus-signals-row" id="consensusSignalsRow">
+          <div class="consensus-empty">AÇIK POZİSYON VE İŞLEMLER TARANIYOR...</div>
+        </div>
+      </section>
+
+      <div class="terminal-body" id="terminalBody"></div>
+
+      <div class="prompt-bar">
+        <span class="prompt-symbol">%</span>
+        <div class="prompt-input-wrap">
+          <input
+            type="text"
+            class="prompt-input"
+            id="cmdInput"
+            placeholder="komut yaz (help, pozisyonlar, backtest, quant, wallets, clear)..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <span class="cursor-block"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Config Modal -->
+  <div class="modal-backdrop" id="configModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>fomo-tracker — config (4 takip edilen cüzdan)</span>
+        <button class="modal-close" id="btnCloseModal">[x]</button>
+      </div>
+      <div class="modal-content">
+        <div class="field-group">
+          <div class="field-label">Takip Edilen 4 Kişi (Handle &amp; Cüzdan Adresi)</div>
+          <div id="traderInputsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <div class="cfg-hint">
+            Perps (Long/Short) takibi için <strong>0x...</strong> Hyperliquid adresi girmen yeterli (RPC gerekmez). Spot takibi için Solana adresini ve aşağıya bir Solana RPC ekleyebilirsin.
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="rpcInput">Solana RPC URL (Opsiyonel)</label>
+          <input type="text" id="rpcInput" class="cfg-input" placeholder="https://mainnet.helius-rpc.com/?api-key=..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="term-btn" id="btnResetDemo">Varsayılana Dön</button>
+        <button class="btn-primary" id="btnSaveConfig">Kaydet ve Uygula</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quant Consistent Winners Modal -->
+  <div class="modal-backdrop" id="quantModal">
+    <div class="modal-box" style="max-width: 700px;">
+      <div class="modal-header">
+        <span>fomo-tracker — Hyperliquid Tutarlı Kazananlar (Quant)</span>
+        <button class="modal-close" id="btnCloseQuant">[x]</button>
+      </div>
+      <div class="modal-content">
+        <div class="cfg-hint">
+          Rastgele tek seferlik vuranları eler: <strong>24s, 7g, 30g ve allTime</strong> PnL'lerinin tamamı pozitif olan, en az $50,000 bakiyeli cüzdanları tutarlılık skoruna (0–100) göre sıralar.
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#e4e4e7; cursor:pointer;">
+          <input type="checkbox" id="quantExcludeMM" checked style="accent-color:#4ade80;" />
+          <span>Market Maker / Botları Ele (yalnızca $50K–$5M arası, aşırı hacim çevirmeyen yönlü trader'lar)</span>
+        </label>
+        <div class="finder-log" id="quantLog">
+          <div># hazır. "En Tutarlı 4 Cüzdanı Otomatik Bul" butonuna bas.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="term-btn" id="btnBindTop4" disabled>İlk 4'ü Terminale Bağla</button>
+        <button class="btn-primary" id="btnRunQuant">En Tutarlı 4 Cüzdanı Otomatik Bul</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hyperliquid Wallet Finder Modal -->
+  <div class="modal-backdrop" id="finderModal">
+    <div class="modal-box" style="max-width: 660px;">
+      <div class="modal-header">
+        <span>fomo-tracker — Hyperliquid Cüzdan Tarayıcı</span>
+        <button class="modal-close" id="btnCloseFinder">[x]</button>
+      </div>
+      <div class="modal-content">
+        <div class="cfg-hint">
+          Bakiye, 24 saatlik PnL ve açık pozisyona göre en yakın <strong>ilk 10</strong> adayı sıralar.
+        </div>
+        <div class="finder-grid">
+          <div class="field-group">
+            <label class="field-label" for="finderTargetSlot">Bağlanacak Kişi</label>
+            <select id="finderTargetSlot" class="cfg-input"></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="finderTargetName">Yeni İsim (Ops.)</label>
+            <input type="text" id="finderTargetName" class="cfg-input" value="" placeholder="@isim" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="finderCoin">Açık Coin</label>
+            <input type="text" id="finderCoin" class="cfg-input" value="BTC" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="finderSide">Yön</label>
+            <select id="finderSide" class="cfg-input">
+              <option value="LONG">LONG</option>
+              <option value="SHORT">SHORT</option>
+              <option value="ANY" selected>Fark etmez</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="finderMinBal">Min Bakiye ($)</label>
+            <input type="number" id="finderMinBal" class="cfg-input" value="100000" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="finderMaxBal">Max Bakiye ($)</label>
+            <input type="number" id="finderMaxBal" class="cfg-input" value="10000000" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="finderTargetBal">Hedef Bakiye ($)</label>
+            <input type="number" id="finderTargetBal" class="cfg-input" value="1000000" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="finderTargetPnl">Hedef 24s PnL ($)</label>
+            <input type="number" id="finderTargetPnl" class="cfg-input" value="" placeholder="opsiyonel" />
+          </div>
+        </div>
+        <div class="finder-log" id="finderLog">
+          <div># hazır. "Taramayı Başlat" butonuna bas.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="term-btn" id="btnStopFinder" disabled>Durdur</button>
+        <button class="btn-primary" id="btnStartFinder">Taramayı Başlat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trader Stats & History Modal -->
+  <div class="modal-backdrop" id="traderModal">
+    <div class="modal-box" style="max-width: 680px;">
+      <div class="modal-header">
+        <span id="traderModalTitle">@AbraxasCap — Performans &amp; Geçmiş</span>
+        <button class="modal-close" id="btnCloseTraderModal">[x]</button>
+      </div>
+      <div class="modal-content">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <div class="period-tabs" id="periodTabs">
+            <button class="term-btn active" data-period="1d">24 Saat</button>
+            <button class="term-btn" data-period="7d">1 Hafta</button>
+            <button class="term-btn" data-period="30d">1 Ay</button>
+          </div>
+          <span class="cfg-hint" id="traderWalletBadge">Cüzdan</span>
+        </div>
+        <div class="stats-grid" id="traderStatsGrid"></div>
+        <div class="field-group">
+          <div class="field-label">İşlem Geçmişi</div>
+          <div class="history-list" id="traderHistoryList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Positions & Liquidation Modal -->
+  <div id="positionsModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 1020px;">
+      <div class="modal-header">
+        <span>fomo-tracker — Açık Pozisyonlar &amp; Likidasyon (Hyperliquid Live)</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="posLastSync" style="font-size:11px; color:#71717a;">--:--:--</span>
+          <select id="posTraderFilter" class="min-select"><option value="ALL">Tüm Traderlar</option></select>
+          <select id="posSortBy" class="min-select">
+            <option value="value_desc">Büyüklük (Azalan)</option>
+            <option value="pnl_desc">PnL (Yüksekten)</option>
+            <option value="pnl_asc">PnL (Düşükten)</option>
+            <option value="liq_asc">Likidasyon Riski (En Yakın)</option>
+          </select>
+          <button id="posRefreshBtn" class="term-btn" type="button">yenile</button>
+          <button id="posCloseBtn" class="modal-close" type="button">[x]</button>
+        </div>
+      </div>
+      <div class="modal-content">
+        <div id="posMarginSummary" class="pos-margin-summary"></div>
+        <div class="pos-table-wrap">
+          <table class="pos-table">
+            <thead>
+              <tr>
+                <th>Trader</th>
+                <th>Coin</th>
+                <th>Yön</th>
+                <th>Kaldıraç</th>
+                <th>Giriş</th>
+                <th>Büyüklük</th>
+                <th>Anlık PnL / ROE</th>
+                <th>Likidasyon</th>
+                <th>Uzaklık %</th>
+              </tr>
+            </thead>
+            <tbody id="posTableBody">
+              <tr><td colspan="9" style="text-align:center; padding:24px; color:#71717a;">Yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Copy-Trade Backtest Simulator Modal -->
+  <div id="backtestModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 880px;">
+      <div class="modal-header">
+        <span>fomo-tracker — Copy-Trade Risk &amp; Backtest Simülatörü</span>
+        <button id="closeBacktestBtn" class="modal-close" type="button">[x]</button>
+      </div>
+      <div class="modal-content">
+        <form id="backtestForm" class="bt-controls">
+          <div class="field-group">
+            <label class="field-label" for="btTraderSelect">Trader</label>
+            <select id="btTraderSelect" class="cfg-input" required></select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="btInitialCapital">Kasa ($)</label>
+            <input id="btInitialCapital" class="cfg-input" type="number" min="10" step="10" value="1000" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="btRiskPct">İşlem Payı (%)</label>
+            <input id="btRiskPct" class="cfg-input" type="number" min="1" max="100" step="0.5" value="20" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="btFeePct">Komisyon (%)</label>
+            <input id="btFeePct" class="cfg-input" type="number" min="0" max="5" step="0.01" value="0.08" required />
+          </div>
+          <div class="field-group">
+            <button id="btRunBtn" class="btn-primary" type="submit">Simüle Et</button>
+          </div>
+        </form>
+        <div id="btStatusLine" class="bt-status-line">Parametreleri seçip simülasyonu başlat. (Sadece kapalı işlemler: closedPnl !== 0)</div>
+        <div class="bt-metrics-grid">
+          <div class="stat-card"><span class="stat-label">Son Kasa</span><span id="btFinalEquity" class="stat-val">—</span></div>
+          <div class="stat-card"><span class="stat-label">Toplam Getiri</span><span id="btTotalReturn" class="stat-val">—</span></div>
+          <div class="stat-card"><span class="stat-label">Max Drawdown</span><span id="btMaxDrawdown" class="stat-val">—</span></div>
+          <div class="stat-card"><span class="stat-label">Profit Factor</span><span id="btProfitFactor" class="stat-val">—</span></div>
+          <div class="stat-card"><span class="stat-label">Win Rate</span><span id="btWinRate" class="stat-val">—</span></div>
+          <div class="stat-card"><span class="stat-label">Basit Sharpe</span><span id="btSharpe" class="stat-val">—</span></div>
+          <div class="stat-card"><span class="stat-label">Risk / Ödül</span><span id="btRiskReward" class="stat-val">—</span></div>
+          <div class="stat-card"><span class="stat-label">İşlem Sayısı</span><span id="btTradeCount" class="stat-val">—</span></div>
+        </div>
+        <div class="bt-chart-panel">
+          <div class="bt-chart-header">
+            <span>EQUITY CURVE (KRONOLOJİK BAKİYE EĞRİSİ)</span>
+            <span id="btChartRange">—</span>
+          </div>
+          <div id="btChartContainer" style="min-height:200px; display:flex; align-items:center; justify-content:center; color:#52525b; font-size:12px;">
+            Simülasyon çalıştırıldığında grafik burada çizilir.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const COIN_LOGOS = {
+      SOL: `<svg viewBox="0 0 32 32" width="20" height="20"><circle cx="16" cy="16" r="15" fill="#111114" stroke="#2e2e36"/><defs><linearGradient id="solG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00FFA3"/><stop offset="100%" stop-color="#DC1FFF"/></linearGradient></defs><path d="M9 20.5h11.5l2.5-2.5H11.5L9 20.5zm0-5h11.5l2.5-2.5H11.5L9 15.5zm14-5H11.5L9 13h11.5l2.5-2.5z" fill="url(#solG)"/></svg>`,
+      BTC: `<svg viewBox="0 0 32 32" width="20" height="20"><circle cx="16" cy="16" r="15" fill="#F7931A"/><path d="M21.2 14.3c.3-2-1.2-3.1-3.3-3.8l.7-2.7-1.6-.4-.7 2.6-1.3-.3.7-2.6-1.6-.4-.7 2.7-1-.3-2.2-.5-.4 1.7s1.2.3 1.2.3c.7.2.8.6.8 1l-.8 3.2-.1.1-.8 3.2c-.1.3-.4.7-1 .5 0 0-1.2-.3-1.2-.3l-.8 1.9 2.1.5 1.1.3-.7 2.8 1.6.4.7-2.7 1.3.3-.7 2.7 1.6.4.7-2.8c2.8.5 4.9.3 5.8-2.2.7-2-.1-3.2-1.5-3.9 1.1-.3 1.9-1 2.1-2.5zm-3.7 5.2c-.5 2-3.9.9-5 .7l.9-3.6c1.1.3 4.6.8 4.1 2.9zm.5-5.3c-.5 1.8-3.3.9-4.2.7l.8-3.2c.9.2 3.9.6 3.4 2.5z" fill="#FFF"/></svg>`,
+      ETH: `<svg viewBox="0 0 32 32" width="20" height="20"><circle cx="16" cy="16" r="15" fill="#1C1C24" stroke="#3f3f4a"/><polygon points="16,5 16,13.2 22.8,16.2" fill="#A5B4FC"/><polygon points="16,5 9.2,16.2 16,13.2" fill="#E0E7FF"/><polygon points="16,21.4 16,27 22.8,17.5" fill="#A5B4FC"/><polygon points="16,27 16,21.4 9.2,17.5" fill="#E0E7FF"/><polygon points="16,20.1 22.8,16.2 16,13.2" fill="#818CF8"/><polygon points="9.2,16.2 16,20.1 16,13.2" fill="#C7D2FE"/></svg>`,
+      PEPE: `<svg viewBox="0 0 32 32" width="20" height="20"><circle cx="16" cy="16" r="15" fill="#22C55E"/><ellipse cx="16" cy="18" rx="9" ry="6.5" fill="#4ADE80"/><circle cx="12" cy="13" r="3" fill="#FFF"/><circle cx="20" cy="13" r="3" fill="#FFF"/><circle cx="12.5" cy="13" r="1.4" fill="#111"/><circle cx="20.5" cy="13" r="1.4" fill="#111"/><path d="M11 20c3 1.5 7 1.5 10 0" stroke="#14532D" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`,
+      HYPE: `<svg viewBox="0 0 32 32" width="20" height="20"><circle cx="16" cy="16" r="15" fill="#072723" stroke="#50E3C2"/><path d="M10 11v10m12-10v10M10 16h12" stroke="#50E3C2" stroke-width="2.6" stroke-linecap="round"/></svg>`
+    };
+
+    function getCoinIconHtml(symbol) {
+      if (COIN_LOGOS[symbol]) return `<span class="coin-icon">${COIN_LOGOS[symbol]}</span>`;
+      const letter = (symbol || '?').slice(0, 2);
+      return `<span class="coin-icon"><svg viewBox="0 0 32 32" width="20" height="20"><circle cx="16" cy="16" r="15" fill="#18181b" stroke="#52525b"/><text x="16" y="20" text-anchor="middle" fill="#fff" font-size="11" font-family="monospace" font-weight="bold">${letter}</text></svg></span>`;
+    }
+
+    const DEFAULT_TRADERS = [
+      { id: 't1', handle: '@AbraxasCap', wallet: '0x5b5d51203a0f9079f8aeb098a6523a13f298c060' },
+      { id: 't2', handle: '@LowLevMM', wallet: '0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00' },
+      { id: 't3', handle: '@HighWRWhale', wallet: '0x7fdafde5cfb5465924316eced2d3715494c517d1' },
+      { id: 't4', handle: '@BtcShortMM', wallet: '0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d' }
+    ];
+
+    let state = {
+      traders: JSON.parse(JSON.stringify(DEFAULT_TRADERS)),
+      rpcUrl: '',
+      isLive: true,
+      colorMode: true,
+      soundOn: false,
+      filterTrader: 'ALL',
+      filterType: 'ALL',
+      minAmount: 0,
+      trades: [],
+      historyTrades: [],
+      activeProfileHandle: null,
+      activePeriod: '1d',
+      seenSigs: new Set(),
+      quantTop4: [],
+      clearinghouseStates: {}
+    };
+
+    try {
+      const saved = localStorage.getItem('fomo_terminal_cfg_v4');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed.traders) && parsed.traders.length === 4) state.traders = parsed.traders;
+        if (typeof parsed.rpcUrl === 'string') state.rpcUrl = parsed.rpcUrl;
+      }
+    } catch (e) {}
+
+    const terminalBody = document.getElementById('terminalBody');
+    const traderPills = document.getElementById('traderPills');
+    const typeFilterSelect = document.getElementById('typeFilterSelect');
+    const minAmountSelect = document.getElementById('minAmountSelect');
+    const btnToggleStream = document.getElementById('btnToggleStream');
+    const liveDot = document.getElementById('liveDot');
+    const streamLabel = document.getElementById('streamLabel');
+    const btnRefreshNow = document.getElementById('btnRefreshNow');
+    const btnSound = document.getElementById('btnSound');
+    const btnClear = document.getElementById('btnClear');
+    const btnQuant = document.getElementById('btnQuant');
+    const btnFinder = document.getElementById('btnFinder');
+    const btnConfig = document.getElementById('btnConfig');
+    const cmdInput = document.getElementById('cmdInput');
+    const configModal = document.getElementById('configModal');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+    const btnSaveConfig = document.getElementById('btnSaveConfig');
+    const btnResetDemo = document.getElementById('btnResetDemo');
+    const traderInputsContainer = document.getElementById('traderInputsContainer');
+    const rpcInput = document.getElementById('rpcInput');
+    const windowTitle = document.getElementById('windowTitle');
+    const toastEl = document.getElementById('toast');
+
+    const quantModal = document.getElementById('quantModal');
+    const btnCloseQuant = document.getElementById('btnCloseQuant');
+    const btnRunQuant = document.getElementById('btnRunQuant');
+    const btnBindTop4 = document.getElementById('btnBindTop4');
+    const quantLog = document.getElementById('quantLog');
+
+    const finderModal = document.getElementById('finderModal');
+    const btnCloseFinder = document.getElementById('btnCloseFinder');
+    const btnStartFinder = document.getElementById('btnStartFinder');
+    const btnStopFinder = document.getElementById('btnStopFinder');
+    const finderTargetSlot = document.getElementById('finderTargetSlot');
+    const finderTargetName = document.getElementById('finderTargetName');
+    const finderCoin = document.getElementById('finderCoin');
+    const finderSide = document.getElementById('finderSide');
+    const finderMinBal = document.getElementById('finderMinBal');
+    const finderMaxBal = document.getElementById('finderMaxBal');
+    const finderTargetBal = document.getElementById('finderTargetBal');
+    const finderTargetPnl = document.getElementById('finderTargetPnl');
+    const finderLog = document.getElementById('finderLog');
+
+    const traderModal = document.getElementById('traderModal');
+    const traderModalTitle = document.getElementById('traderModalTitle');
+    const btnCloseTraderModal = document.getElementById('btnCloseTraderModal');
+    const periodTabs = document.getElementById('periodTabs');
+    const traderStatsGrid = document.getElementById('traderStatsGrid');
+    const traderHistoryList = document.getElementById('traderHistoryList');
+    const traderWalletBadge = document.getElementById('traderWalletBadge');
+
+    let streamTimer = null;
+    let audioCtx = null;
+    let finderAbort = false;
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatTime(date) {
+      const now = new Date();
+      const sameDay = date.toDateString() === now.toDateString();
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      const ss = String(date.getSeconds()).padStart(2, '0');
+      if (sameDay) return `[${hh}:${mm}:${ss}]`;
+      const dd = String(date.getDate()).padStart(2, '0');
+      const mo = String(date.getMonth() + 1).padStart(2, '0');
+      return `[${dd}.${mo} ${hh}:${mm}]`;
+    }
+
+    function formatDateTimeShort(date) {
+      const dd = String(date.getDate()).padStart(2, '0');
+      const mo = String(date.getMonth() + 1).padStart(2, '0');
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mi = String(date.getMinutes()).padStart(2, '0');
+      return `${dd}.${mo} ${hh}:${mi}`;
+    }
+
+    function formatUsd(amount) {
+      return '$' + Math.round(amount).toLocaleString('en-US');
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function playBeep(isBull) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = isBull ? 880 : 520;
+        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.12);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      } catch (e) {}
+    }
+
+    function hasEvmWallets() {
+      return state.traders.some(t => /^0x[a-fA-F0-9]{40}$/.test(t.wallet.trim()));
+    }
+
+    function hasSolanaWallets() {
+      return Boolean(state.rpcUrl.trim() && state.traders.some(t => {
+        const w = t.wallet.trim();
+        return w.length > 25 && !w.startsWith('0x');
+      }));
+    }
+
+    function hasLiveWallets() {
+      return hasEvmWallets() || hasSolanaWallets();
+    }
+
+    function renderFilterPills() {
+      const allBtn = `<button class="trader-pill ${state.filterTrader === 'ALL' ? 'active' : ''}" data-filter="ALL">all (4)</button>`;
+      const traderBtns = state.traders.map(t => {
+        const active = state.filterTrader === t.handle ? 'active' : '';
+        return `<button class="trader-pill ${active}" data-filter="${escapeHtml(t.handle)}">${escapeHtml(t.handle)}</button>`;
+      }).join('');
+      traderPills.innerHTML = allBtn + traderBtns;
+    }
+
+    function renderSystemHeader() {
+      const activeList = state.traders.filter(t => t.wallet.trim().length > 20);
+      const modeText = activeList.length > 0
+        ? `LIVE ON-CHAIN (${activeList.length} cüzdan aktif — gerçek veriler)`
+        : 'CÜZDAN BEKLENİYOR (quant veya wallets ile ekle)';
+      windowTitle.textContent = activeList.length > 0 ? 'fomo-tracker — zsh (live)' : 'fomo-tracker — zsh (idle)';
+      const trackingStr = activeList.length > 0 ? activeList.map(t => escapeHtml(t.handle)).join(', ') : 'yok';
+      return `
+        <div class="sys-line"># fomo-tracker v2.0 | mode: ${modeText}</div>
+        <div class="sys-line"># tracking: ${trackingStr}</div>
+      `;
+    }
+
+    function renderTrades() {
+      const filtered = state.trades
+        .filter(tr => {
+          if (state.filterTrader !== 'ALL' && tr.handle !== state.filterTrader) return false;
+          if (state.filterType === 'PERP' && !tr.isPerp) return false;
+          if (state.filterType === 'SPOT' && tr.isPerp) return false;
+          if (tr.amountUsd < state.minAmount) return false;
+          return true;
+        })
+        .slice()
+        .sort((a, b) => b.time.getTime() - a.time.getTime());
+
+      const rowsHtml = filtered.map(tr => {
+        const isBull = tr.side === 'BUY' || tr.side === 'LONG';
+        const sideClass = isBull ? 'side-buy' : 'side-sell';
+        const levText = tr.leverage || 'SPOT';
+        const levClass = tr.isPerp ? 'col-lev is-perp' : 'col-lev';
+        const prefix = tr.actionLabel === 'ADD' ? '+' : (tr.actionLabel === 'CLOSE' ? '-' : '');
+        const actionHtml = tr.actionLabel ? `<span class="action-tag">${escapeHtml(tr.actionLabel)}</span>` : '';
+        let pnlHtml = '';
+        if (tr.pnlPct !== null && tr.pnlPct !== undefined) {
+          const sign = tr.pnlPct >= 0 ? '+' : '';
+          const pnlCls = tr.pnlPct >= 0 ? 'pnl-pos' : 'pnl-neg';
+          const usdPart = tr.pnlUsd !== null && tr.pnlUsd !== undefined
+            ? ` (${tr.pnlUsd >= 0 ? '+' : '-'}$${Math.abs(Math.round(tr.pnlUsd)).toLocaleString('en-US')})`
+            : '';
+          pnlHtml = `<span class="pnl-tag ${pnlCls}">${sign}${tr.pnlPct}%${usdPart}</span>`;
+        }
+        const txLinkHtml = tr.txUrl ? `<a class="tx-link" href="${escapeHtml(tr.txUrl)}" target="_blank" rel="noopener">[tx ↗]</a>` : '';
+        return `
+          <div class="trade-row">
+            <span class="col-time">${formatTime(tr.time)}</span>
+            <span class="col-trader" data-trader="${escapeHtml(tr.handle)}" title="Geçmiş ve 24s/7g/30g istatistikleri gör">${escapeHtml(tr.handle)}</span>
+            <span class="col-side ${sideClass}">${tr.side}</span>
+            <span class="${levClass}">${escapeHtml(levText)}</span>
+            <span class="col-amount">${prefix}${formatUsd(tr.amountUsd)}</span>
+            <span class="col-token">
+              ${getCoinIconHtml(tr.token)}
+              <span>${escapeHtml(tr.token)}</span>
+              ${actionHtml}
+              ${pnlHtml}
+              ${txLinkHtml}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      terminalBody.innerHTML = renderSystemHeader() + rowsHtml;
+      terminalBody.scrollTop = 0;
+    }
+
+    function appendSystemMessage(msg) {
+      const div = document.createElement('div');
+      div.className = 'sys-line';
+      div.textContent = msg;
+      terminalBody.appendChild(div);
+    }
+
+    function pushTrade(trade) {
+      state.trades.unshift(trade);
+      state.historyTrades.unshift(trade);
+      if (state.trades.length > 200) state.trades.pop();
+      playBeep(trade.side === 'BUY' || trade.side === 'LONG');
+      renderTrades();
+    }
+
+    async function pollHyperliquidWallets() {
+      const evmTraders = state.traders.filter(t => /^0x[a-fA-F0-9]{40}$/.test(t.wallet.trim()));
+      for (const trader of evmTraders) {
+        const addr = trader.wallet.trim();
+        try {
+          const [fillsRes, stateRes] = await Promise.all([
+            fetch('https://api.hyperliquid.xyz/info', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'userFills', user: addr })
+            }),
+            fetch('https://api.hyperliquid.xyz/info', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'clearinghouseState', user: addr })
+            })
+          ]);
+          const fills = await fillsRes.json();
+          const chState = await stateRes.json();
+          state.clearinghouseStates[addr] = chState;
+          const levMap = {};
+          if (chState && Array.isArray(chState.assetPositions)) {
+            chState.assetPositions.forEach(ap => {
+              if (ap.position && ap.position.coin && ap.position.leverage) {
+                levMap[ap.position.coin] = ap.position.leverage.value + 'x';
+              }
+            });
+          }
+          if (Array.isArray(fills)) {
+            if (fills.length === 0 && !trader._emptyNotified) {
+              trader._emptyNotified = true;
+              appendSystemMessage(`# ${trader.handle}: Hyperliquid işlemi bulunamadı.`);
+            }
+            const rawRecent = fills.slice(0, 50).slice().sort((a, b) => (a.time || 0) - (b.time || 0));
+            // Parçalı emirleri (fills) aynı coin + yön + 5 saniye penceresinde birleştir
+            const grouped = [];
+            for (const f of rawRecent) {
+              const sig = f.hash + '_' + f.tid;
+              if (state.seenSigs.has(sig)) continue;
+              state.seenSigs.add(sig);
+              const usd = Number(f.px || 0) * Number(f.sz || 0);
+              const dir = String(f.dir || '');
+              const tMs = Number(f.time || 0);
+              const coinKey = String(f.coin || 'PERP');
+              const closedPnl = Number(f.closedPnl || 0);
+              const last = grouped[grouped.length - 1];
+              if (last && last.coinKey === coinKey && last.dir === dir && Math.abs(tMs - last.tMs) <= 5000) {
+                last.usd += usd;
+                last.closedPnl += closedPnl;
+                last.tMs = Math.max(last.tMs, tMs);
+                last.hash = f.hash;
+              } else {
+                grouped.push({ sig, coinKey, dir, sideRaw: f.side, tMs, usd, closedPnl, hash: f.hash });
+              }
+            }
+            let addedAny = grouped.length > 0;
+            for (const g of grouped) {
+              const side = g.dir.includes('Short') || (g.dir === '' && g.sideRaw === 'A') ? 'SHORT' : 'LONG';
+              const actionLabel = g.dir.includes('Close') ? 'CLOSE' : (g.dir.includes('Open') ? 'OPEN' : 'ADD');
+              const levStr = levMap[g.coinKey] || 'PERP';
+              const levNum = parseFloat(levStr);
+              let pnlPct = null;
+              let pnlUsd = null;
+              if (g.closedPnl !== 0 && g.usd > 0) {
+                pnlUsd = Math.round(g.closedPnl);
+                const marginBase = (Number.isFinite(levNum) && levNum > 0) ? (g.usd / levNum) : g.usd;
+                pnlPct = Number(((g.closedPnl / marginBase) * 100).toFixed(1));
+              }
+              const trObj = {
+                id: g.sig,
+                time: g.tMs ? new Date(g.tMs) : new Date(),
+                handle: trader.handle,
+                side,
+                leverage: levStr,
+                actionLabel,
+                isPerp: true,
+                amountUsd: g.usd,
+                pnlPct,
+                pnlUsd,
+                token: g.coinKey.replace(/^[a-zA-Z0-9]+:/, '').toUpperCase(),
+                txUrl: `https://app.hyperliquid.xyz/explorer/tx/${g.hash}`
+              };
+              state.trades.push(trObj);
+              state.historyTrades.push(trObj);
+            }
+            if (addedAny) {
+              state.trades.sort((a, b) => b.time.getTime() - a.time.getTime());
+              if (state.trades.length > 200) state.trades = state.trades.slice(0, 200);
+              renderTrades();
+              if (state.activeProfileHandle === trader.handle) renderTraderModal();
+            }
+          }
+        } catch (err) {
+          if (!trader._errNotified) {
+            trader._errNotified = true;
+            appendSystemMessage(`# hyperliquid uyarısı (${trader.handle}): ${err.message}`);
+          }
+        }
+      }
+      if (typeof ConsensusEngine !== 'undefined') {
+        ConsensusEngine.update(state.clearinghouseStates);
+      }
+    }
+
+    async function pollSolanaWallets() {
+      const rpc = state.rpcUrl.trim();
+      const activeTraders = state.traders.filter(t => {
+        const w = t.wallet.trim();
+        return w.length > 25 && !w.startsWith('0x');
+      });
+      if (!rpc || activeTraders.length === 0) return;
+      for (const trader of activeTraders) {
+        try {
+          const res = await fetch(rpc, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getSignaturesForAddress', params: [trader.wallet.trim(), { limit: 3 }] })
+          });
+          const data = await res.json();
+          if (data && Array.isArray(data.result)) {
+            for (const item of data.result.reverse()) {
+              if (!item.signature || state.seenSigs.has(item.signature)) continue;
+              state.seenSigs.add(item.signature);
+              pushTrade({
+                id: item.signature,
+                time: item.blockTime ? new Date(item.blockTime * 1000) : new Date(),
+                handle: trader.handle,
+                side: item.err ? 'FAIL' : 'TX',
+                leverage: 'SPOT',
+                actionLabel: '',
+                isPerp: false,
+                amountUsd: 0,
+                pnlPct: null,
+                pnlUsd: null,
+                token: 'SOL',
+                txUrl: `https://solscan.io/tx/${item.signature}`
+              });
+            }
+          }
+        } catch (err) {
+          appendSystemMessage(`# solana rpc uyarısı (${trader.handle}): ${err.message}`);
+        }
+      }
+    }
+
+    function startStream() {
+      if (streamTimer) clearInterval(streamTimer);
+      state.isLive = true;
+      liveDot.classList.remove('paused');
+      streamLabel.textContent = 'LIVE';
+      if (hasLiveWallets()) {
+        pollHyperliquidWallets();
+        pollSolanaWallets();
+        streamTimer = setInterval(() => {
+          if (state.isLive) {
+            pollHyperliquidWallets();
+            pollSolanaWallets();
+          }
+        }, 6000);
+      } else {
+        appendSystemMessage('# aktif cüzdan bulunamadı. quant veya wallets butonundan ekle.');
+      }
+    }
+
+    function pauseStream() {
+      state.isLive = false;
+      if (streamTimer) clearInterval(streamTimer);
+      liveDot.classList.add('paused');
+      streamLabel.textContent = 'PAUSED';
+    }
+
+    // --- Quant Consistent Winners Engine ---
+    function getWindowStats(row, winName) {
+      if (!row || !Array.isArray(row.windowPerformances)) return { pnl: 0, roi: 0, vlm: 0 };
+      const found = row.windowPerformances.find(w => Array.isArray(w) && w[0] === winName);
+      if (!found || !found[1]) return { pnl: 0, roi: 0, vlm: 0 };
+      return { pnl: Number(found[1].pnl || 0), roi: Number(found[1].roi || 0) * 100, vlm: Number(found[1].vlm || 0) };
+    }
+
+    function addQuantLog(text, isHtml = false) {
+      const div = document.createElement('div');
+      if (isHtml) div.innerHTML = text; else div.textContent = text;
+      quantLog.appendChild(div);
+      quantLog.scrollTop = quantLog.scrollHeight;
+    }
+
+    async function runQuantScanner() {
+      btnRunQuant.disabled = true;
+      btnBindTop4.disabled = true;
+      state.quantTop4 = [];
+      quantLog.innerHTML = '';
+      addQuantLog('# Hyperliquid leaderboard taranıyor ve istatistiksel tutarlılık skorları hesaplanıyor...');
+      try {
+        const res = await fetch('https://stats-data.hyperliquid.xyz/Mainnet/leaderboard');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rows = Array.isArray(data.leaderboardRows) ? data.leaderboardRows : [];
+        const scored = [];
+        const excludeMM = document.getElementById('quantExcludeMM')?.checked ?? true;
+        for (const r of rows) {
+          const acc = Number(r.accountValue || 0);
+          if (!r.ethAddress || acc < 50000) continue;
+          const d = getWindowStats(r, 'day');
+          const w = getWindowStats(r, 'week');
+          const m = getWindowStats(r, 'month');
+          const a = getWindowStats(r, 'allTime');
+          if (d.pnl <= 0 || w.pnl <= 0 || m.pnl <= 0 || a.pnl <= 0) continue;
+          if (excludeMM) {
+            if (acc > 5000000) continue;
+            const monthlyTurnover = acc > 0 ? (m.vlm / acc) : 999;
+            const dailyTurnover = acc > 0 ? (d.vlm / acc) : 999;
+            if (monthlyTurnover > 45 || dailyTurnover > 8) continue;
+          }
+          const rois = [d.roi, w.roi, m.roi];
+          const meanRoi = rois.reduce((s, x) => s + x, 0) / 3;
+          const stdRoi = Math.sqrt(rois.reduce((s, x) => s + Math.pow(x - meanRoi, 2), 0) / 3) || 1;
+          const stability = Math.min(35, (meanRoi / stdRoi) * 12);
+          const roiScore = Math.min(35, Math.log10(1 + Math.max(0, m.roi)) * 18);
+          const scaleScore = Math.min(30, Math.log10(acc / 10000) * 12);
+          const totalScore = Math.round(Math.min(100, stability + roiScore + scaleScore));
+          scored.push({ address: r.ethAddress, displayName: r.displayName || '', acc, d, w, m, a, score: totalScore });
+        }
+        scored.sort((x, y) => y.score - x.score || y.m.pnl - x.m.pnl);
+        const top = scored.slice(0, 10);
+        state.quantTop4 = top.slice(0, 4);
+        if (top.length === 0) addQuantLog('# Kriterlere uyan cüzdan bulunamadı.');
+        else {
+          addQuantLog(`# ${scored.length} tutarlı cüzdan bulundu. En yüksek skorlu ilk ${top.length}:`);
+          top.forEach((c, idx) => {
+            const label = c.displayName ? escapeHtml(c.displayName) : `@Quant_${idx + 1}`;
+            addQuantLog(`
+              <div class="finder-match">
+                <div>
+                  <div style="font-weight:600;">#${idx + 1} ${label} — Skor: ${c.score}/100</div>
+                  <div style="font-size:11px; color:#a1a1aa;">${escapeHtml(c.address)}</div>
+                  <div style="font-size:11px; color:#4ade80;">Bakiye: ${formatUsd(c.acc)} | 24s: +${formatUsd(c.d.pnl)} | 7g: +${formatUsd(c.w.pnl)} | 30g: +${formatUsd(c.m.pnl)} (+${c.m.roi.toFixed(1)}%)</div>
+                </div>
+              </div>
+            `, true);
+          });
+          if (state.quantTop4.length > 0) btnBindTop4.disabled = false;
+        }
+      } catch (err) {
+        addQuantLog(`# Hata: ${err.message}`);
+      } finally {
+        btnRunQuant.disabled = false;
+      }
+    }
+
+    btnQuant.addEventListener('click', () => quantModal.classList.add('open'));
+    btnCloseQuant.addEventListener('click', () => quantModal.classList.remove('open'));
+    quantModal.addEventListener('click', (e) => { if (e.target === quantModal) quantModal.classList.remove('open'); });
+    btnRunQuant.addEventListener('click', runQuantScanner);
+    btnBindTop4.addEventListener('click', () => {
+      if (state.quantTop4.length === 0) return;
+      state.quantTop4.forEach((c, i) => {
+        if (state.traders[i]) {
+          state.traders[i].handle = c.displayName ? `@${c.displayName.replace(/^@/, '').slice(0, 14)}` : `@Quant_${i + 1}`;
+          state.traders[i].wallet = c.address;
+        }
+      });
+      state.seenSigs.clear();
+      state.trades = [];
+      state.historyTrades = [];
+      state.clearinghouseStates = {};
+      try { localStorage.setItem('fomo_terminal_cfg_v4', JSON.stringify({ traders: state.traders, rpcUrl: state.rpcUrl })); } catch (e) {}
+      quantModal.classList.remove('open');
+      renderFilterPills();
+      renderTrades();
+      startStream();
+      showToast('En tutarlı 4 Quant cüzdanı bağlandı');
+    });
+
+    // --- Wallet Finder ---
+    function openFinderModal() {
+      finderTargetSlot.innerHTML = state.traders.map((t, idx) =>
+        `<option value="${idx}">Slot ${idx + 1}: ${escapeHtml(t.handle)}</option>`
+      ).join('');
+      finderModal.classList.add('open');
+    }
+    function closeFinderModal() { finderAbort = true; finderModal.classList.remove('open'); }
+    function addFinderLog(text, isHtml = false) {
+      const div = document.createElement('div');
+      if (isHtml) div.innerHTML = text; else div.textContent = text;
+      finderLog.appendChild(div);
+      finderLog.scrollTop = finderLog.scrollHeight;
+    }
+
+    async function runHyperliquidScan() {
+      const targetCoin = finderCoin.value.trim().toUpperCase();
+      const targetSide = finderSide.value;
+      const minBal = Number(finderMinBal.value) || 0;
+      const maxBal = Number(finderMaxBal.value) || 100000000;
+      const targetBal = Number(finderTargetBal.value) || ((minBal + maxBal) / 2);
+      const targetPnl = Number(finderTargetPnl.value);
+      const hasPnlTarget = finderTargetPnl.value.trim() !== '' && !Number.isNaN(targetPnl);
+      const slotIdx = Number(finderTargetSlot.value) || 0;
+      const bindLabel = finderTargetName.value.trim() || state.traders[slotIdx].handle;
+
+      finderAbort = false;
+      btnStartFinder.disabled = true;
+      btnStopFinder.disabled = false;
+      finderLog.innerHTML = '';
+      addFinderLog('# Hyperliquid leaderboard indiriliyor...');
+      try {
+        const res = await fetch('https://stats-data.hyperliquid.xyz/Mainnet/leaderboard');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rows = Array.isArray(data.leaderboardRows) ? data.leaderboardRows : [];
+        const candidates = rows
+          .map(r => {
+            const acc = Number(r.accountValue || 0);
+            const dayPnl = getWindowStats(r, 'day').pnl;
+            return {
+              address: r.ethAddress,
+              displayName: r.displayName || '',
+              accountValue: acc,
+              dayPnl,
+              score: Math.abs(acc - targetBal) + (hasPnlTarget ? Math.abs(dayPnl - targetPnl) * 2 : 0)
+            };
+          })
+          .filter(r => r.address && r.accountValue >= minBal && r.accountValue <= maxBal)
+          .sort((a, b) => a.score - b.score)
+          .slice(0, 40);
+
+        const matches = [];
+        for (let i = 0; i < candidates.length; i += 5) {
+          if (finderAbort) break;
+          const batch = candidates.slice(i, i + 5);
+          await Promise.all(batch.map(async (cand) => {
+            try {
+              const stRes = await fetch('https://api.hyperliquid.xyz/info', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: 'clearinghouseState', user: cand.address })
+              });
+              const st = await stRes.json();
+              const positions = Array.isArray(st.assetPositions) ? st.assetPositions : [];
+              for (const ap of positions) {
+                const pos = ap.position;
+                if (!pos || String(pos.coin || '').toUpperCase() !== targetCoin) continue;
+                const szi = Number(pos.szi || 0);
+                if (szi === 0) continue;
+                const posSide = szi > 0 ? 'LONG' : 'SHORT';
+                if (targetSide !== 'ANY' && posSide !== targetSide) continue;
+                matches.push({ cand, posSide, posVal: Math.round(Number(pos.positionValue || 0)), lev: pos.leverage && pos.leverage.value ? pos.leverage.value + 'x' : '?x' });
+              }
+            } catch (e) {}
+          }));
+        }
+        const topMatches = matches.sort((a, b) => a.cand.score - b.cand.score).slice(0, 10);
+        if (topMatches.length === 0) addFinderLog('# Eşleşme bulunamadı.');
+        topMatches.forEach(m => {
+          addFinderLog(`
+            <div class="finder-match">
+              <div>
+                <div style="font-weight:600;">${escapeHtml(m.cand.address)}</div>
+                <div style="font-size:11px; color:#a1a1aa;">Bakiye: ${formatUsd(m.cand.accountValue)} | ${m.posSide} ${m.lev} ${targetCoin} (${formatUsd(m.posVal)})</div>
+              </div>
+              <button class="btn-primary btn-bind-wallet" data-addr="${escapeHtml(m.cand.address)}">${escapeHtml(bindLabel)}'a Bağla</button>
+            </div>
+          `, true);
+        });
+      } catch (err) {
+        addFinderLog(`# Hata: ${err.message}`);
+      } finally {
+        btnStartFinder.disabled = false;
+        btnStopFinder.disabled = true;
+      }
+    }
+
+    btnFinder.addEventListener('click', openFinderModal);
+    btnCloseFinder.addEventListener('click', closeFinderModal);
+    finderModal.addEventListener('click', (e) => { if (e.target === finderModal) closeFinderModal(); });
+    btnStartFinder.addEventListener('click', runHyperliquidScan);
+    btnStopFinder.addEventListener('click', () => { finderAbort = true; });
+    finderLog.addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-bind-wallet');
+      if (!btn) return;
+      const slotIdx = Number(finderTargetSlot.value) || 0;
+      const customName = finderTargetName.value.trim();
+      if (customName) state.traders[slotIdx].handle = customName;
+      state.traders[slotIdx].wallet = btn.dataset.addr;
+      state.seenSigs.clear();
+      state.trades = [];
+      state.historyTrades = [];
+      state.clearinghouseStates = {};
+      try { localStorage.setItem('fomo_terminal_cfg_v4', JSON.stringify({ traders: state.traders, rpcUrl: state.rpcUrl })); } catch (err) {}
+      closeFinderModal();
+      renderFilterPills();
+      renderTrades();
+      startStream();
+      showToast(`${state.traders[slotIdx].handle} bağlandı`);
+    });
+
+    // --- Trader Profile Modal ---
+    function openTraderModal(handle) {
+      state.activeProfileHandle = handle;
+      renderTraderModal();
+      traderModal.classList.add('open');
+    }
+    function closeTraderModal() { traderModal.classList.remove('open'); }
+    function renderTraderModal() {
+      const handle = state.activeProfileHandle;
+      if (!handle) return;
+      const traderObj = state.traders.find(t => t.handle === handle);
+      const hasWallet = traderObj && traderObj.wallet.trim().length > 20;
+      traderModalTitle.textContent = `${handle} — Performans & İşlem Geçmişi`;
+      traderWalletBadge.textContent = hasWallet ? `Cüzdan: ${traderObj.wallet.slice(0, 6)}...${traderObj.wallet.slice(-4)}` : 'Cüzdan eklenmemiş';
+      const now = Date.now();
+      const msMap = { '1d': 86400000, '7d': 7 * 86400000, '30d': 30 * 86400000 };
+      const cutoff = now - (msMap[state.activePeriod] || 86400000);
+      const list = state.historyTrades.filter(t => t.handle === handle && t.time.getTime() >= cutoff).slice().sort((a, b) => b.time.getTime() - a.time.getTime());
+      const closed = list.filter(t => t.pnlUsd !== null && t.pnlUsd !== undefined);
+      const totalPnlUsd = closed.reduce((acc, t) => acc + t.pnlUsd, 0);
+      const totalClosedVol = closed.reduce((acc, t) => acc + (t.amountUsd || 0), 0);
+      const avgReturnPct = totalClosedVol > 0 ? ((totalPnlUsd / totalClosedVol) * 100).toFixed(1) : '0.0';
+      const wins = closed.filter(t => t.pnlUsd > 0).length;
+      const winRate = closed.length > 0 ? Math.round((wins / closed.length) * 100) : 0;
+      const pnlColor = totalPnlUsd >= 0 ? 'var(--accent-buy)' : 'var(--accent-sell)';
+      traderStatsGrid.innerHTML = `
+        <div class="stat-card"><span class="stat-label">Net Kar / Zarar</span><span class="stat-val" style="color:${pnlColor}">${totalPnlUsd >= 0 ? '+' : '-'}$${Math.abs(Math.round(totalPnlUsd)).toLocaleString('en-US')}</span></div>
+        <div class="stat-card"><span class="stat-label">Ortalama Getiri</span><span class="stat-val" style="color:${pnlColor}">${totalPnlUsd >= 0 ? '+' : ''}${avgReturnPct}%</span></div>
+        <div class="stat-card"><span class="stat-label">Win Rate</span><span class="stat-val">%${winRate}</span></div>
+        <div class="stat-card"><span class="stat-label">Toplam İşlem</span><span class="stat-val">${list.length}</span></div>
+      `;
+      traderHistoryList.innerHTML = list.length === 0
+        ? '<div class="sys-line">Bu zaman aralığında işlem kaydı yok.</div>'
+        : list.map(tr => {
+            const isBull = tr.side === 'BUY' || tr.side === 'LONG';
+            const sideCls = isBull ? 'side-buy' : 'side-sell';
+            let pnlCell = `<span style="color:var(--text-dim)">${escapeHtml(tr.actionLabel || 'SPOT')}</span>`;
+            if (tr.pnlPct !== null && tr.pnlPct !== undefined) {
+              const c = tr.pnlPct >= 0 ? 'var(--accent-buy)' : 'var(--accent-sell)';
+              pnlCell = `<span style="color:${c}; font-weight:600;">${tr.pnlPct >= 0 ? '+' : ''}${tr.pnlPct}% (${tr.pnlUsd >= 0 ? '+' : '-'}$${Math.abs(Math.round(tr.pnlUsd)).toLocaleString('en-US')})</span>`;
+            }
+            return `
+              <div class="history-row">
+                <span style="color:var(--text-muted)">${formatDateTimeShort(tr.time)}</span>
+                <span class="${sideCls}" style="font-weight:600">${tr.side}</span>
+                <span style="color:#a1a1aa">${escapeHtml(tr.leverage || 'SPOT')}</span>
+                <span style="text-align:right">${formatUsd(tr.amountUsd)}</span>
+                <span style="display:inline-flex;align-items:center;gap:6px;">${getCoinIconHtml(tr.token)}<span>${escapeHtml(tr.token)}</span></span>
+                ${pnlCell}
+              </div>
+            `;
+          }).join('');
+    }
+
+    terminalBody.addEventListener('click', (e) => {
+      const el = e.target.closest('.col-trader');
+      if (el) openTraderModal(el.dataset.trader);
+    });
+    btnCloseTraderModal.addEventListener('click', closeTraderModal);
+    traderModal.addEventListener('click', (e) => { if (e.target === traderModal) closeTraderModal(); });
+    periodTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.term-btn');
+      if (!btn) return;
+      state.activePeriod = btn.dataset.period;
+      periodTabs.querySelectorAll('.term-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTraderModal();
+    });
+
+    // --- 1. CONSENSUS ENGINE ---
+    const ConsensusEngine = (() => {
+      const STORAGE_KEY = 'fomo_consensus_notify_enabled';
+      const TRADE_LOOKBACK_MS = 30 * 60 * 1000;
+      const NOTIFY_COOLDOWN_MS = 15 * 60 * 1000;
+      let notifyEnabled = false;
+      try { notifyEnabled = localStorage.getItem(STORAGE_KEY) === 'true'; } catch (e) {}
+      const notifiedRegistry = new Map();
+
+      function normalizeTradeSide(trade) {
+        const label = String(trade.actionLabel || '').toUpperCase();
+        if (label.includes('CLOSE') || label.includes('TP') || label.includes('SL')) return null;
+        const raw = String(trade.side || '').toUpperCase().trim();
+        if (raw === 'LONG' || raw === 'BUY') return 'LONG';
+        if (raw === 'SHORT' || raw === 'SELL') return 'SHORT';
+        return null;
+      }
+
+      function analyze(clearinghouseMap = {}, nowMs = Date.now()) {
+        const traders = state.traders || [];
+        const trades = state.trades || [];
+        const bucket = new Map();
+        let totalLongUsd = 0;
+        let totalShortUsd = 0;
+
+        const addEntry = (coin, side, handle, usd, sourceType) => {
+          if (!coin || !side || !handle) return;
+          if (!bucket.has(coin)) bucket.set(coin, { LONG: new Map(), SHORT: new Map() });
+          const sideMap = bucket.get(coin)[side];
+          if (!sideMap.has(handle)) sideMap.set(handle, { handle, usd: 0, sources: new Set() });
+          const rec = sideMap.get(handle);
+          rec.usd += Number.isFinite(usd) ? usd : 0;
+          rec.sources.add(sourceType);
+        };
+
+        traders.forEach((trader) => {
+          const ch = clearinghouseMap[trader.wallet];
+          const positions = ch && Array.isArray(ch.assetPositions) ? ch.assetPositions : [];
+          positions.forEach((item) => {
+            const pos = item && item.position;
+            if (!pos) return;
+            const coin = String(pos.coin || '').replace(/^[a-zA-Z0-9]+:/, '').toUpperCase().trim();
+            const szi = parseFloat(pos.szi);
+            if (!coin || !Number.isFinite(szi) || szi === 0) return;
+            const side = szi > 0 ? 'LONG' : 'SHORT';
+            const usd = Math.abs(parseFloat(pos.positionValue)) || (Math.abs(szi) * (parseFloat(pos.entryPx) || 0));
+            if (side === 'LONG') totalLongUsd += usd;
+            else totalShortUsd += usd;
+            addEntry(coin, side, trader.handle, usd, 'POS');
+          });
+        });
+
+        const minTime = nowMs - TRADE_LOOKBACK_MS;
+        trades.forEach((t) => {
+          const ts = t.time instanceof Date ? t.time.getTime() : 0;
+          if (ts > 0 && ts < minTime) return;
+          const side = normalizeTradeSide(t);
+          const coin = String(t.token || '').toUpperCase().trim();
+          if (!side || !coin || !t.handle) return;
+          addEntry(coin, side, t.handle, Math.abs(Number(t.amountUsd) || 0), 'TRD');
+        });
+
+        const signals = [];
+        bucket.forEach((sides, coin) => {
+          ['LONG', 'SHORT'].forEach((side) => {
+            const traderMap = sides[side];
+            if (traderMap.size >= 2) {
+              const participants = Array.from(traderMap.values());
+              const totalUsd = participants.reduce((acc, p) => acc + p.usd, 0);
+              signals.push({ coin, side, count: participants.length, totalTraders: traders.length || 4, totalUsd, participants });
+            }
+          });
+        });
+        signals.sort((a, b) => b.count - a.count || b.totalUsd - a.totalUsd);
+        const totalOpenUsd = totalLongUsd + totalShortUsd;
+        const longPct = totalOpenUsd > 0 ? (totalLongUsd / totalOpenUsd) * 100 : 50;
+        return { signals, sentiment: { totalLongUsd, totalShortUsd, longPct, shortPct: 100 - longPct, totalOpenUsd } };
+      }
+
+      function renderSentiment(s) {
+        const longTxt = document.getElementById('sentimentLongText');
+        const shortTxt = document.getElementById('sentimentShortText');
+        const biasBadge = document.getElementById('sentimentBiasBadge');
+        const fillLong = document.getElementById('sentimentFillLong');
+        const fillShort = document.getElementById('sentimentFillShort');
+        if (!longTxt || !shortTxt) return;
+        longTxt.textContent = `LONG ${s.longPct.toFixed(1)}% (${formatUsd(s.totalLongUsd)})`;
+        shortTxt.textContent = `(${formatUsd(s.totalShortUsd)}) ${s.shortPct.toFixed(1)}% SHORT`;
+        fillLong.style.width = `${s.longPct}%`;
+        fillShort.style.width = `${s.shortPct}%`;
+        biasBadge.classList.remove('bull', 'bear');
+        if (s.totalOpenUsd === 0 || Math.abs(s.longPct - 50) < 3) biasBadge.textContent = 'NEUTRAL';
+        else if (s.longPct > 50) { biasBadge.textContent = 'NET LONG'; biasBadge.classList.add('bull'); }
+        else { biasBadge.textContent = 'NET SHORT'; biasBadge.classList.add('bear'); }
+      }
+
+      function renderSignals(signals) {
+        const row = document.getElementById('consensusSignalsRow');
+        const badge = document.getElementById('consensusCountBadge');
+        const pulse = document.getElementById('consensusPulse');
+        if (!row) return;
+        badge.textContent = `${signals.length} SİNYAL`;
+        pulse.classList.toggle('active', signals.length > 0);
+        if (signals.length === 0) {
+          row.innerHTML = '<div class="consensus-empty">AKTİF KONSENSÜS YOK (EN AZ 2 TRADER AYNI YÖNDE OLMALI)</div>';
+          return;
+        }
+        row.innerHTML = signals.map((sig) => {
+          const sideCls = sig.side === 'LONG' ? 'long' : 'short';
+          const tradersHtml = sig.participants.map(p => `<span>${escapeHtml(p.handle)}[${Array.from(p.sources).join('+')}]</span>`).join(' ');
+          return `
+            <div class="consensus-chip ${sideCls}">
+              <span class="consensus-chip-coin">${getCoinIconHtml(sig.coin)}${escapeHtml(sig.coin)}</span>
+              <span class="consensus-chip-side ${sideCls}">${sig.side}</span>
+              <span class="consensus-chip-ratio">${sig.count}/${sig.totalTraders}</span>
+              <span class="consensus-chip-usd">${formatUsd(sig.totalUsd)}</span>
+              <span class="consensus-chip-traders">${tradersHtml}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function maybeNotify(signals, nowMs) {
+        if (!notifyEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+        signals.forEach((sig) => {
+          const key = `${sig.coin}:${sig.side}`;
+          const prev = notifiedRegistry.get(key);
+          if (!prev || sig.count > prev.count || (nowMs - prev.lastNotifiedAt >= NOTIFY_COOLDOWN_MS)) {
+            new Notification(`FOMO Konsensüs: ${sig.coin} ${sig.side} (${sig.count}/${sig.totalTraders})`, {
+              body: `Traderlar: ${sig.participants.map(p => p.handle).join(', ')} | ${formatUsd(sig.totalUsd)}`
+            });
+            notifiedRegistry.set(key, { count: sig.count, lastNotifiedAt: nowMs });
+          }
+        });
+      }
+
+      function syncNotifyUI() {
+        const btn = document.getElementById('consensusNotifyBtn');
+        const lbl = document.getElementById('consensusNotifyLabel');
+        if (!btn || !lbl) return;
+        const granted = 'Notification' in window && Notification.permission === 'granted';
+        const active = notifyEnabled && granted;
+        btn.classList.toggle('enabled', active);
+        lbl.textContent = active ? 'ALERT: ON' : 'ALERT: OFF';
+      }
+
+      async function toggleNotifications() {
+        if (!('Notification' in window)) { showToast('Tarayıcı masaüstü bildirimini desteklemiyor'); return; }
+        if (!notifyEnabled) {
+          if (Notification.permission === 'default') {
+            const perm = await Notification.requestPermission();
+            if (perm !== 'granted') { showToast('Bildirim izni verilmedi'); return; }
+          } else if (Notification.permission === 'denied') {
+            showToast('Bildirim izni tarayıcıdan engelli'); return;
+          }
+          notifyEnabled = true;
+          showToast('Konsensüs masaüstü bildirimi açıldı');
+        } else {
+          notifyEnabled = false;
+          showToast('Bildirim kapatıldı');
+        }
+        try { localStorage.setItem(STORAGE_KEY, String(notifyEnabled)); } catch (e) {}
+        syncNotifyUI();
+      }
+
+      function init() {
+        const btn = document.getElementById('consensusNotifyBtn');
+        if (btn) btn.addEventListener('click', toggleNotifications);
+        syncNotifyUI();
+      }
+
+      function update(clearinghouseMap = {}) {
+        const nowMs = Date.now();
+        const { signals, sentiment } = analyze(clearinghouseMap, nowMs);
+        renderSentiment(sentiment);
+        renderSignals(signals);
+        maybeNotify(signals, nowMs);
+      }
+
+      return { init, update };
+    })();
+
+    // --- 2. LIVE OPEN POSITIONS & LIQUIDATION MODAL ---
+    (() => {
+      const modalEl = document.getElementById('positionsModal');
+      const openBtn = document.getElementById('openPositionsBtn');
+      const closeBtn = document.getElementById('posCloseBtn');
+      const refreshBtn = document.getElementById('posRefreshBtn');
+      const filterSelect = document.getElementById('posTraderFilter');
+      const sortSelect = document.getElementById('posSortBy');
+      const summaryEl = document.getElementById('posMarginSummary');
+      const tbodyEl = document.getElementById('posTableBody');
+      const syncEl = document.getElementById('posLastSync');
+      let cachedPositions = [];
+      let cachedSummaries = [];
+      let pollTimer = null;
+
+      function formatPrice(val) {
+        const num = Number(val);
+        if (!Number.isFinite(num) || num <= 0) return '—';
+        if (num >= 1000) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (num >= 1) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+        return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+      }
+
+      function populateFilter() {
+        const cur = filterSelect.value;
+        filterSelect.innerHTML = '<option value="ALL">Tüm Traderlar</option>' +
+          state.traders.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.handle)}</option>`).join('');
+        if ([...filterSelect.options].some(o => o.value === cur)) filterSelect.value = cur;
+      }
+
+      function renderSummary() {
+        const sel = filterSelect.value;
+        const sums = sel === 'ALL' ? cachedSummaries : cachedSummaries.filter(s => s.traderId === sel);
+        const totalAcc = sums.reduce((a, s) => a + s.accountValue, 0);
+        const totalMargin = sums.reduce((a, s) => a + s.totalMarginUsed, 0);
+        const totalNtl = sums.reduce((a, s) => a + s.totalNtlPos, 0);
+        const totalPnl = cachedPositions.filter(p => sel === 'ALL' || p.traderId === sel).reduce((a, p) => a + p.pnl, 0);
+        const ratio = totalAcc > 0 ? (totalMargin / totalAcc) * 100 : 0;
+        const barColor = ratio >= 75 ? '#f87171' : ratio >= 45 ? '#fbbf24' : '#4ade80';
+        const pnlColor = totalPnl >= 0 ? 'var(--accent-buy)' : 'var(--accent-sell)';
+        summaryEl.innerHTML = `
+          <div class="stat-card"><span class="stat-label">Toplam Hesap</span><span class="stat-val">${formatUsd(totalAcc)}</span></div>
+          <div class="stat-card"><span class="stat-label">Açık Hacim</span><span class="stat-val">${formatUsd(totalNtl)}</span></div>
+          <div class="stat-card"><span class="stat-label">Anlık PnL</span><span class="stat-val" style="color:${pnlColor}">${totalPnl >= 0 ? '+' : '-'}${formatUsd(Math.abs(totalPnl))}</span></div>
+          <div class="stat-card"><span class="stat-label">Marjin Kullanımı</span><span class="stat-val">${ratio.toFixed(1)}%</span><div class="pos-margin-bar-track"><div class="pos-margin-bar-fill" style="width:${Math.min(100, ratio).toFixed(1)}%; background:${barColor};"></div></div></div>
+        `;
+      }
+
+      function renderTable() {
+        const sel = filterSelect.value;
+        const sortBy = sortSelect.value;
+        const rows = cachedPositions.filter(p => sel === 'ALL' || p.traderId === sel);
+        rows.sort((a, b) => {
+          if (sortBy === 'pnl_desc') return b.pnl - a.pnl;
+          if (sortBy === 'pnl_asc') return a.pnl - b.pnl;
+          if (sortBy === 'liq_asc') return (a.liqDistPct ?? 9999) - (b.liqDistPct ?? 9999);
+          return b.posVal - a.posVal;
+        });
+        if (!rows.length) {
+          tbodyEl.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:#71717a;">Açık pozisyon bulunamadı.</td></tr>';
+          return;
+        }
+        tbodyEl.innerHTML = rows.map(p => {
+          const sideCls = p.side === 'LONG' ? 'pos-side-long' : 'pos-side-short';
+          const pnlClr = p.pnl >= 0 ? 'var(--accent-buy)' : 'var(--accent-sell)';
+          let distHtml = '<span style="color:#71717a">—</span>';
+          if (p.liqDistPct !== null) {
+            const dCls = p.liqDistPct < 5 ? 'pos-dist-crit' : p.liqDistPct < 15 ? 'pos-dist-warn' : 'pos-dist-safe';
+            distHtml = `<span class="${dCls}">${p.liqDistPct.toFixed(2)}%</span>`;
+          }
+          return `
+            <tr>
+              <td style="font-weight:600">${escapeHtml(p.handle)}</td>
+              <td><span style="display:inline-flex;align-items:center;gap:6px;">${getCoinIconHtml(p.coin)}<span>${escapeHtml(p.coin)}</span></span></td>
+              <td><span class="pos-side-badge ${sideCls}">${p.side}</span></td>
+              <td>${escapeHtml(String(p.levVal))}x</td>
+              <td>${formatPrice(p.entryPx)}</td>
+              <td>${formatUsd(p.posVal)}</td>
+              <td style="color:${pnlClr}">${p.pnl >= 0 ? '+' : '-'}${formatUsd(Math.abs(p.pnl))} (${p.roePct >= 0 ? '+' : ''}${p.roePct.toFixed(1)}%)</td>
+              <td style="color:#fbbf24">${p.liqPx ? formatPrice(p.liqPx) : '—'}</td>
+              <td>${distHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function refreshPositions() {
+        const evms = state.traders.filter(t => /^0x[a-fA-F0-9]{40}$/.test(t.wallet.trim()));
+        if (!evms.length) return;
+        refreshBtn.disabled = true;
+        const nextPos = [];
+        const nextSum = [];
+        await Promise.allSettled(evms.map(async (trader) => {
+          const res = await fetch('https://api.hyperliquid.xyz/info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'clearinghouseState', user: trader.wallet.trim() })
+          });
+          const data = await res.json();
+          state.clearinghouseStates[trader.wallet.trim()] = data;
+          const ms = data.marginSummary || {};
+          nextSum.push({
+            traderId: trader.id,
+            accountValue: parseFloat(ms.accountValue) || 0,
+            totalMarginUsed: parseFloat(ms.totalMarginUsed) || 0,
+            totalNtlPos: parseFloat(ms.totalNtlPos) || 0
+          });
+          (data.assetPositions || []).forEach(item => {
+            const p = item && item.position;
+            if (!p) return;
+            const szi = parseFloat(p.szi);
+            if (!Number.isFinite(szi) || szi === 0) return;
+            const isLong = szi > 0;
+            const posVal = Math.abs(parseFloat(p.positionValue)) || 0;
+            const markPx = Math.abs(szi) > 0 ? posVal / Math.abs(szi) : 0;
+            const liqPx = parseFloat(p.liquidationPx);
+            let liqDistPct = null;
+            if (Number.isFinite(liqPx) && liqPx > 0 && markPx > 0) {
+              liqDistPct = isLong ? ((markPx - liqPx) / markPx) * 100 : ((liqPx - markPx) / markPx) * 100;
+            }
+            nextPos.push({
+              traderId: trader.id,
+              handle: trader.handle,
+              coin: String(p.coin || '').replace(/^[a-zA-Z0-9]+:/, '').toUpperCase(),
+              side: isLong ? 'LONG' : 'SHORT',
+              levVal: p.leverage ? p.leverage.value : '?',
+              entryPx: parseFloat(p.entryPx) || 0,
+              posVal,
+              pnl: parseFloat(p.unrealizedPnl) || 0,
+              roePct: (parseFloat(p.returnOnEquity) || 0) * 100,
+              liqPx: Number.isFinite(liqPx) && liqPx > 0 ? liqPx : null,
+              liqDistPct
+            });
+          });
+        }));
+        cachedPositions = nextPos;
+        cachedSummaries = nextSum;
+        syncEl.textContent = new Date().toLocaleTimeString('tr-TR');
+        refreshBtn.disabled = false;
+        renderSummary();
+        renderTable();
+        ConsensusEngine.update(state.clearinghouseStates);
+      }
+
+      function openModal() {
+        populateFilter();
+        modalEl.classList.add('open');
+        refreshPositions();
+        clearInterval(pollTimer);
+        pollTimer = setInterval(refreshPositions, 10000);
+      }
+      function closeModal() {
+        modalEl.classList.remove('open');
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+
+      openBtn.addEventListener('click', openModal);
+      closeBtn.addEventListener('click', closeModal);
+      refreshBtn.addEventListener('click', refreshPositions);
+      filterSelect.addEventListener('change', () => { renderSummary(); renderTable(); });
+      sortSelect.addEventListener('change', renderTable);
+      modalEl.addEventListener('click', (e) => { if (e.target === modalEl) closeModal(); });
+    })();
+
+    // --- 3. COPY-TRADE BACKTEST SIMULATOR ---
+    (() => {
+      const fillsCache = new Map();
+      const modal = document.getElementById('backtestModal');
+      const openBtn = document.getElementById('openBacktestBtn');
+      const closeBtn = document.getElementById('closeBacktestBtn');
+      const form = document.getElementById('backtestForm');
+      const traderSelect = document.getElementById('btTraderSelect');
+      const initialCapEl = document.getElementById('btInitialCapital');
+      const riskPctEl = document.getElementById('btRiskPct');
+      const feePctEl = document.getElementById('btFeePct');
+      const runBtn = document.getElementById('btRunBtn');
+      const statusLine = document.getElementById('btStatusLine');
+      const chartContainer = document.getElementById('btChartContainer');
+      const chartRange = document.getElementById('btChartRange');
+
+      function setStatus(msg, cls = '') {
+        statusLine.className = 'bt-status-line' + (cls ? ` is-${cls}` : '');
+        statusLine.textContent = msg;
+      }
+
+      function populateTraders() {
+        const evms = state.traders.filter(t => /^0x[a-fA-F0-9]{40}$/.test(t.wallet.trim()));
+        traderSelect.innerHTML = evms.length
+          ? evms.map(t => `<option value="${escapeHtml(t.wallet)}">${escapeHtml(t.handle)} (${escapeHtml(t.wallet.slice(0, 6))}...)</option>`).join('')
+          : '<option value="">Hyperliquid cüzdanı yok</option>';
+      }
+
+      async function fetchFills(wallet) {
+        const key = wallet.toLowerCase();
+        if (fillsCache.has(key)) return fillsCache.get(key);
+        const res = await fetch('https://api.hyperliquid.xyz/info', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'userFills', user: wallet })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const fills = Array.isArray(data) ? data : [];
+        fillsCache.set(key, fills);
+        return fills;
+      }
+
+      function simulate(fills, initialCap, riskPct, feePct) {
+        const closed = fills.filter(f => Number(f.closedPnl) !== 0 && Math.abs(Number(f.px) * Number(f.sz)) > 0)
+          .sort((a, b) => Number(a.time || 0) - Number(b.time || 0));
+        if (!closed.length) return null;
+        let equity = initialCap, peak = initialCap, maxDd = 0, wins = 0, losses = 0, grossP = 0, grossL = 0;
+        const rets = [];
+        const curve = [{ equity: initialCap, time: Number(closed[0].time || Date.now()) }];
+        for (const t of closed) {
+          const notional = Math.abs(Number(t.px) * Number(t.sz));
+          const rawRet = Math.max(-1, Number(t.closedPnl) / notional);
+          const alloc = equity * (riskPct / 100);
+          const netPnl = (alloc * rawRet) - (alloc * (feePct / 100));
+          const prev = equity;
+          equity = Math.max(0, prev + netPnl);
+          if (prev > 0) rets.push(netPnl / prev);
+          if (netPnl > 0) { wins++; grossP += netPnl; }
+          else if (netPnl < 0) { losses++; grossL += Math.abs(netPnl); }
+          if (equity > peak) peak = equity;
+          const dd = peak > 0 ? ((peak - equity) / peak) * 100 : 0;
+          if (dd > maxDd) maxDd = dd;
+          curve.push({ equity, time: Number(t.time || 0) });
+        }
+        const totalRet = ((equity - initialCap) / initialCap) * 100;
+        const pf = grossL > 0 ? grossP / grossL : (grossP > 0 ? Infinity : 0);
+        const wr = (wins / closed.length) * 100;
+        const rr = (losses > 0 && wins > 0) ? (grossP / wins) / (grossL / losses) : 0;
+        let sharpe = 0;
+        if (rets.length > 1) {
+          const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+          const sd = Math.sqrt(rets.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (rets.length - 1));
+          sharpe = sd > 0 ? (mean / sd) * Math.sqrt(rets.length) : 0;
+        }
+        return { total: closed.length, wins, losses, initialCap, finalEquity: equity, totalRet, maxDd, pf, wr, rr, sharpe, curve };
+      }
+
+      function renderChart(r) {
+        const w = 820, h = 210, pad = { t: 16, r: 14, b: 24, l: 68 };
+        const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+        const vals = r.curve.map(p => p.equity);
+        let minV = Math.min(...vals, r.initialCap), maxV = Math.max(...vals, r.initialCap);
+        if (minV === maxV) { minV *= 0.95; maxV *= 1.05; }
+        const xOf = i => pad.l + (r.curve.length > 1 ? (i / (r.curve.length - 1)) * pw : pw / 2);
+        const yOf = v => pad.t + ph - ((v - minV) / (maxV - minV)) * ph;
+        const pts = r.curve.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.equity).toFixed(1)}`).join(' ');
+        const area = `${xOf(0).toFixed(1)},${pad.t + ph} ${pts} ${xOf(r.curve.length - 1).toFixed(1)},${pad.t + ph}`;
+        const clr = r.finalEquity >= r.initialCap ? '#4ade80' : '#f87171';
+        const fill = r.finalEquity >= r.initialCap ? 'rgba(74,222,128,0.12)' : 'rgba(248,113,113,0.12)';
+        const startD = new Date(r.curve[0].time).toLocaleDateString('tr-TR');
+        const endD = new Date(r.curve[r.curve.length - 1].time).toLocaleDateString('tr-TR');
+        chartRange.textContent = `${startD} → ${endD}`;
+        chartContainer.innerHTML = `
+          <svg class="bt-chart-svg" viewBox="0 0 ${w} ${h}">
+            <line x1="${pad.l}" y1="${yOf(r.initialCap).toFixed(1)}" x2="${w - pad.r}" y2="${yOf(r.initialCap).toFixed(1)}" stroke="#3f3f46" stroke-dasharray="4 4"/>
+            <polygon points="${area}" fill="${fill}"/>
+            <polyline points="${pts}" fill="none" stroke="${clr}" stroke-width="2"/>
+            <text x="${pad.l - 6}" y="${pad.t + 8}" fill="#71717a" font-size="10" text-anchor="end">${formatUsd(maxV)}</text>
+            <text x="${pad.l - 6}" y="${pad.t + ph}" fill="#71717a" font-size="10" text-anchor="end">${formatUsd(minV)}</text>
+          </svg>
+        `;
+      }
+
+      async function runSim(e) {
+        if (e) e.preventDefault();
+        const wallet = traderSelect.value;
+        const cap = Number(initialCapEl.value), risk = Number(riskPctEl.value), fee = Number(feePctEl.value);
+        if (!wallet || !(cap > 0)) { setStatus('Geçerli trader ve kasa girin.', 'error'); return; }
+        runBtn.disabled = true;
+        setStatus('Hyperliquid geçmiş işlemleri çekiliyor...');
+        try {
+          const fills = await fetchFills(wallet);
+          const res = simulate(fills, cap, risk, fee);
+          if (!res) { setStatus('Kapanmış (closedPnl !== 0) işlem bulunamadı.', 'error'); return; }
+          const pos = res.finalEquity >= res.initialCap;
+          const setM = (id, txt, color) => { const el = document.getElementById(id); el.textContent = txt; el.style.color = color || '#ffffff'; };
+          setM('btFinalEquity', formatUsd(res.finalEquity), pos ? '#4ade80' : '#f87171');
+          setM('btTotalReturn', `${res.totalRet >= 0 ? '+' : ''}${res.totalRet.toFixed(2)}%`, res.totalRet >= 0 ? '#4ade80' : '#f87171');
+          setM('btMaxDrawdown', `-${res.maxDd.toFixed(2)}%`, '#f87171');
+          setM('btProfitFactor', Number.isFinite(res.pf) ? res.pf.toFixed(2) : '∞', res.pf >= 1 ? '#4ade80' : '#f87171');
+          setM('btWinRate', `%${res.wr.toFixed(1)}`, res.wr >= 50 ? '#4ade80' : '#ffffff');
+          setM('btSharpe', res.sharpe.toFixed(2), res.sharpe >= 1 ? '#4ade80' : '#ffffff');
+          setM('btRiskReward', `${res.rr.toFixed(2)}x`);
+          setM('btTradeCount', `${res.total} (${res.wins}W/${res.losses}L)`);
+          renderChart(res);
+          setStatus(`Tamamlandı: ${res.total} kapalı işlem kronolojik simüle edildi.`, 'ok');
+        } catch (err) {
+          setStatus(`Hata: ${err.message}`, 'error');
+        } finally {
+          runBtn.disabled = false;
+        }
+      }
+
+      openBtn.addEventListener('click', () => { populateTraders(); modal.classList.add('open'); if (traderSelect.value) runSim(); });
+      closeBtn.addEventListener('click', () => modal.classList.remove('open'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+      form.addEventListener('submit', runSim);
+    })();
+
+    // --- Config Modal & Controls ---
+    function openConfigModal() {
+      traderInputsContainer.innerHTML = state.traders.map((t, idx) => `
+        <div class="trader-config-row">
+          <input type="text" class="cfg-input cfg-handle" data-idx="${idx}" value="${escapeHtml(t.handle)}" placeholder="@trader_${idx + 1}" />
+          <input type="text" class="cfg-input cfg-wallet" data-idx="${idx}" value="${escapeHtml(t.wallet)}" placeholder="0x... (Perps) veya Solana adresi" />
+        </div>
+      `).join('');
+      rpcInput.value = state.rpcUrl;
+      configModal.classList.add('open');
+    }
+    function closeConfigModal() { configModal.classList.remove('open'); }
+
+    traderPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.trader-pill');
+      if (!btn) return;
+      state.filterTrader = btn.dataset.filter;
+      renderFilterPills();
+      renderTrades();
+    });
+    typeFilterSelect.addEventListener('change', (e) => { state.filterType = e.target.value; renderTrades(); });
+    minAmountSelect.addEventListener('change', (e) => { state.minAmount = Number(e.target.value) || 0; renderTrades(); });
+    btnToggleStream.addEventListener('click', () => { state.isLive ? pauseStream() : startStream(); });
+    btnRefreshNow.addEventListener('click', () => { if (hasLiveWallets()) { pollHyperliquidWallets(); pollSolanaWallets(); showToast('Canlı veriler yenilendi'); } });
+    btnSound.addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      btnSound.textContent = state.soundOn ? 'ses:on' : 'ses:off';
+      btnSound.classList.toggle('active', state.soundOn);
+      if (state.soundOn) playBeep(true);
+    });
+    btnClear.addEventListener('click', () => { state.trades = []; renderTrades(); });
+    btnConfig.addEventListener('click', openConfigModal);
+    btnCloseModal.addEventListener('click', closeConfigModal);
+    configModal.addEventListener('click', (e) => { if (e.target === configModal) closeConfigModal(); });
+    btnSaveConfig.addEventListener('click', () => {
+      const handles = document.querySelectorAll('.cfg-handle');
+      const wallets = document.querySelectorAll('.cfg-wallet');
+      handles.forEach((el, i) => {
+        state.traders[i].handle = el.value.trim() || `@trader_${i + 1}`;
+        state.traders[i].wallet = wallets[i].value.trim();
+      });
+      state.rpcUrl = rpcInput.value.trim();
+      state.seenSigs.clear();
+      state.trades = [];
+      state.historyTrades = [];
+      state.clearinghouseStates = {};
+      try { localStorage.setItem('fomo_terminal_cfg_v4', JSON.stringify({ traders: state.traders, rpcUrl: state.rpcUrl })); } catch (e) {}
+      closeConfigModal();
+      renderFilterPills();
+      renderTrades();
+      startStream();
+      showToast('Ayarlar kaydedildi');
+    });
+    btnResetDemo.addEventListener('click', () => {
+      state.traders = JSON.parse(JSON.stringify(DEFAULT_TRADERS));
+      state.rpcUrl = '';
+      state.seenSigs.clear();
+      state.trades = [];
+      state.historyTrades = [];
+      state.clearinghouseStates = {};
+      try { localStorage.removeItem('fomo_terminal_cfg_v4'); } catch (e) {}
+      closeConfigModal();
+      renderFilterPills();
+      renderTrades();
+      startStream();
+      showToast('Varsayılan 4 cüzdana dönüldü');
+    });
+
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const raw = cmdInput.value.trim();
+      cmdInput.value = '';
+      if (!raw) return;
+      const parts = raw.toLowerCase().split(/\s+/);
+      const cmd = parts[0];
+      appendSystemMessage(`% ${raw}`);
+      if (cmd === 'help') appendSystemMessage('# komutlar: pozisyonlar | backtest | quant | wallets | pause | resume | clear | sound | min <tutar> | refresh');
+      else if (cmd === 'pozisyonlar' || cmd === 'pos') document.getElementById('openPositionsBtn').click();
+      else if (cmd === 'backtest' || cmd === 'bt') document.getElementById('openBacktestBtn').click();
+      else if (cmd === 'quant') quantModal.classList.add('open');
+      else if (cmd === 'wallets' || cmd === 'config') openConfigModal();
+      else if (cmd === 'pause' || cmd === 'stop') pauseStream();
+      else if (cmd === 'resume' || cmd === 'start') startStream();
+      else if (cmd === 'clear' || cmd === 'cls') { state.trades = []; renderTrades(); }
+      else if (cmd === 'sound') btnSound.click();
+      else if (cmd === 'refresh' || cmd === 'yenile') btnRefreshNow.click();
+      else if (cmd === 'min' && parts[1]) { state.minAmount = Number(parts[1]) || 0; renderTrades(); }
+      else appendSystemMessage(`# bilinmeyen komut: ${cmd}`);
+    });
+
+    function init() {
+      renderFilterPills();
+      renderTrades();
+      appendSystemMessage('# Doğrulanmış 4 tutarlı Hyperliquid cüzdanı için gerçek geçmiş ve canlı akış yükleniyor...');
+      ConsensusEngine.init();
+      startStream();
+    }
+
+    init();
+  </script>
+</body>
+</html>
