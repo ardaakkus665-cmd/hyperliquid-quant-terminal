@@ -75,6 +75,7 @@
     .dot-green { background: #27c93f; }
     .window-title { font-size: 12px; color: #a1a1aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .titlebar-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .tb-divider { width: 1px; height: 18px; background: #27272a; margin: 0 2px; }
 
     .term-btn {
       background: transparent;
@@ -168,18 +169,27 @@
     .consensus-notify-btn .notify-dot { width: 6px; height: 6px; border-radius: 50%; background: #52525b; }
     .consensus-notify-btn.enabled { border-color: rgba(74, 222, 128, 0.45); color: #4ade80; background: rgba(74, 222, 128, 0.06); }
     .consensus-notify-btn.enabled .notify-dot { background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.8); }
-    .consensus-signals-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
-    .consensus-empty { font-size: 11px; color: #52525b; letter-spacing: 0.04em; }
-    .consensus-chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px; background: #09090b; border: 1px solid #27272a; border-radius: 4px; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
-    .consensus-chip.long { border-left: 2px solid #4ade80; }
-    .consensus-chip.short { border-left: 2px solid #f87171; }
-    .consensus-chip-coin { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: #ffffff; }
-    .consensus-chip-side { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 2px; }
+    .consensus-signals-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 8px; max-height: 185px; overflow-y: auto; padding-bottom: 2px; scrollbar-width: thin; }
+    .consensus-empty { grid-column: 1 / -1; font-size: 11px; color: #52525b; letter-spacing: 0.04em; padding: 4px 0; }
+    .consensus-card { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; background: #09090b; border: 1px solid #232327; border-radius: 6px; font-size: 11px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .consensus-card:hover { background: #111115; border-color: #3f3f46; }
+    .consensus-card.long { border-left: 3px solid #4ade80; }
+    .consensus-card.short { border-left: 3px solid #f87171; }
+    .consensus-card.conflict { border-left: 3px solid #fbbf24; }
+    .cc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .cc-coin-wrap { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #ffffff; font-size: 12px; }
+    .cc-badges { display: inline-flex; align-items: center; gap: 5px; }
+    .consensus-chip-side { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px; letter-spacing: 0.04em; }
     .consensus-chip-side.long { color: #4ade80; background: rgba(74, 222, 128, 0.12); }
     .consensus-chip-side.short { color: #f87171; background: rgba(248, 113, 113, 0.12); }
-    .consensus-chip-ratio { font-size: 10px; font-weight: 700; color: #fbbf24; }
-    .consensus-chip-usd { font-size: 10px; color: #a1a1aa; }
-    .consensus-chip-traders { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: #71717a; border-left: 1px solid #27272a; padding-left: 6px; }
+    .consensus-chip-side.conflict { color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
+    .consensus-chip-ratio { font-size: 10px; font-weight: 700; color: #e4e4e7; }
+    .cc-summary { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #a1a1aa; border-bottom: 1px solid #18181b; padding-bottom: 4px; }
+    .cc-list { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: #d4d4d8; }
+    .cc-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .cc-row-handle { color: #a1a1aa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cc-row-meta { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .feed-col-header { display: grid; grid-template-columns: 108px 130px 66px 56px 112px 1fr; gap: 10px; padding: 6px 26px; background: #040406; border-bottom: 1px solid #18181b; font-size: 10px; color: #71717a; text-transform: uppercase; letter-spacing: 0.06em; flex-shrink: 0; }
 
     /* Terminal Body */
     .terminal-body {
@@ -287,7 +297,7 @@
     .pos-dist-safe { color: #4ade80; }
 
     /* Backtest Simulator */
-    .bt-controls { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; }
+    .bt-controls { display: grid; grid-template-columns: 1.3fr 0.9fr 0.9fr 0.75fr 0.9fr auto; gap: 8px; align-items: end; }
     .bt-status-line { font-size: 11px; color: #a1a1aa; padding: 8px 10px; border: 1px solid #1f1f23; border-radius: 6px; background: #040405; }
     .bt-status-line.is-error { color: #f87171; border-color: #3a1414; }
     .bt-status-line.is-ok { color: #4ade80; border-color: #143322; }
@@ -299,11 +309,134 @@
     .toast { position: fixed; bottom: 24px; right: 24px; background: #18181b; border: 1px solid #3f3f46; color: #ffffff; font-size: 12px; padding: 8px 14px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 60; }
     .toast.show { opacity: 1; }
 
+
+    /* Split Desk Layout: Shared Positions (Left) + Live Chat Feed (Right) */
+    .terminal-window { max-width: 1320px; max-height: 860px; }
+    .workspace-split {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      background: #000000;
+    }
+    .shared-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid #18181b;
+      background: #020203;
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 16px;
+      border-bottom: 1px solid #18181b;
+      background: #050507;
+      font-size: 11px;
+      color: #a1a1aa;
+      flex-shrink: 0;
+    }
+    .panel-head-title { font-weight: 700; letter-spacing: 0.08em; color: #e4e4e7; }
+    .shared-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      scrollbar-width: thin;
+      scrollbar-color: #27272a #020203;
+    }
+    .shared-panel .consensus-signals-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+      max-height: none;
+      overflow: visible;
+      padding-bottom: 0;
+    }
+    .shared-panel .consensus-card {
+      padding: 13px 14px;
+      gap: 8px;
+      background: #09090c;
+      border: 1px solid #202026;
+      border-radius: 8px;
+    }
+    .shared-panel .consensus-card:hover {
+      background: #101015;
+      border-color: #3f3f46;
+      transform: translateY(-1px);
+    }
+    .cc-big-usd { font-size: 17px; font-weight: 700; color: #ffffff; font-variant-numeric: tabular-nums; }
+    .cc-big-pnl { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .cc-foot-hint { font-size: 10px; color: #71717a; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid #16161a; }
+
+    .live-chat-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: #000000;
+      overflow: hidden;
+    }
+    .live-chat-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #18181b;
+      background: #040406;
+      flex-shrink: 0;
+    }
+    .live-chat-filters .trader-pills { gap: 4px; }
+    .live-chat-filters .trader-pill { font-size: 10px; padding: 2px 6px; }
+    .live-chat-panel .terminal-body {
+      padding: 10px 10px 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-msg {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 9px;
+      background: #070709;
+      border: 1px solid #18181c;
+      border-left: 2px solid #27272a;
+      border-radius: 6px;
+      animation: fadeSlide 0.18s ease-out;
+    }
+    .chat-msg.is-bull { border-left-color: rgba(74, 222, 128, 0.7); }
+    .chat-msg.is-bear { border-left-color: rgba(248, 113, 113, 0.7); }
+    .chat-msg:hover { background: #0f0f13; border-color: #2c2c33; }
+    .cm-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .cm-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .cm-time { font-size: 10px; color: #52525b; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .cm-trader { font-size: 11px; font-weight: 600; color: #e4e4e7; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cm-trader:hover { color: #ffffff; text-decoration: underline; }
+    .cm-side { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 3px; letter-spacing: 0.04em; flex-shrink: 0; }
+    .cm-side.side-buy { color: #4ade80; background: rgba(74, 222, 128, 0.12); }
+    .cm-side.side-sell { color: #f87171; background: rgba(248, 113, 113, 0.12); }
+    .cm-bot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .cm-asset { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: #ffffff; font-size: 12px; }
+    .cm-amt { font-weight: 600; color: #e4e4e7; font-variant-numeric: tabular-nums; font-size: 12px; }
+    .cm-pnl { font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .live-chat-panel .tx-link { opacity: 0.45; margin-left: 4px; font-size: 10px; }
+    .live-chat-panel .chat-msg:hover .tx-link { opacity: 1; }
+    .live-chat-panel .sys-line { font-size: 10px; color: #52525b; margin-bottom: 2px; padding: 0 2px; }
+
+    @media (max-width: 880px) {
+      .workspace-split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .shared-panel { border-right: none; border-bottom: 1px solid #18181b; }
+    }
     @media (max-width: 720px) {
       .app-shell { padding: 0; }
       .terminal-window { max-height: 100%; border-radius: 0; border: none; }
       .terminal-body { padding: 12px 12px 8px; font-size: 13px; }
-      .trade-row { grid-template-columns: 78px 94px 54px 42px 84px 1fr; gap: 5px; }
+      .trade-row, .feed-col-header { grid-template-columns: 78px 94px 54px 42px 84px 1fr; gap: 5px; }
+      .feed-col-header { padding: 6px 18px; }
       .col-amount { padding-right: 4px; }
       .action-tag, .tx-link { display: none; }
       .trader-config-row { grid-template-columns: 1fr; }
@@ -332,39 +465,20 @@
           <button class="term-btn" id="btnRefreshNow" title="Şimdi canlı veri çek">yenile</button>
           <button class="term-btn" id="btnSound" title="Yeni işlemde terminal sesi">ses:off</button>
           <button class="term-btn" id="btnClear" title="Ekranı temizle">clear</button>
+          <span class="tb-divider"></span>
           <button class="term-btn" id="openPositionsBtn" title="Canlı Açık Pozisyonlar &amp; Likidasyon">pozisyonlar</button>
           <button class="term-btn" id="openBacktestBtn" title="Copy-Trade Risk &amp; Backtest Simülatörü">backtest</button>
           <button class="term-btn" id="btnQuant" title="Düzenli kazanan Hyperliquid cüzdanlarını bul">quant</button>
-          <button class="term-btn" id="btnFinder" title="Hyperliquid açık pozisyondan cüzdan ara">cüzdan bul</button>
-          <button class="term-btn" id="btnConfig" title="4 kişi ve RPC ayarları">wallets</button>
+          <button class="term-btn" id="btnConfig" title="4 kişi, cüzdan bul ve RPC ayarları">wallets</button>
         </div>
       </div>
 
-      <div class="filter-bar">
-        <div class="trader-pills" id="traderPills"></div>
-        <div class="min-filter-wrap">
-          <select class="min-select" id="typeFilterSelect" title="İşlem türü">
-            <option value="ALL">tüm işlemler</option>
-            <option value="PERP">sadece long/short</option>
-            <option value="SPOT">sadece spot</option>
-          </select>
-          <span>min:</span>
-          <select class="min-select" id="minAmountSelect">
-            <option value="0">$0+</option>
-            <option value="1000">$1k+</option>
-            <option value="5000">$5k+</option>
-            <option value="10000">$10k+</option>
-            <option value="25000">$25k+</option>
-          </select>
-        </div>
-      </div>
-
-      <section id="consensusBar" class="consensus-bar" aria-label="İstatistiksel Konsensüs">
+      <section id="consensusBar" class="consensus-bar" aria-label="Genel Sentiment">
         <div class="consensus-top">
           <div class="consensus-title-wrap">
             <span class="consensus-pulse" id="consensusPulse"></span>
-            <span class="consensus-label">CONSENSUS</span>
-            <span class="consensus-count-badge" id="consensusCountBadge">0 SİNYAL</span>
+            <span class="consensus-label">ORTAK POZİSYONLAR</span>
+            <span class="consensus-count-badge" id="consensusCountBadge">0 ORTAK</span>
           </div>
           <div class="sentiment-wrap" title="4 Trader Toplam Açık Pozisyon Ağırlığı">
             <div class="sentiment-meta">
@@ -382,12 +496,45 @@
             <span id="consensusNotifyLabel">ALERT: OFF</span>
           </button>
         </div>
-        <div class="consensus-signals-row" id="consensusSignalsRow">
-          <div class="consensus-empty">AÇIK POZİSYON VE İŞLEMLER TARANIYOR...</div>
-        </div>
       </section>
 
-      <div class="terminal-body" id="terminalBody"></div>
+      <div class="workspace-split">
+        <main class="shared-panel">
+          <div class="panel-head">
+            <span class="panel-head-title">ORTAK &amp; ÇATIŞMALI POZİSYONLAR</span>
+            <span style="font-size:10px; color:#71717a;">detay için karta tıkla</span>
+          </div>
+          <div class="shared-scroll">
+            <div class="consensus-signals-row" id="consensusSignalsRow">
+              <div class="consensus-empty">AÇIK POZİSYON VE İŞLEMLER TARANIYOR...</div>
+            </div>
+          </div>
+        </main>
+
+        <aside class="live-chat-panel">
+          <div class="panel-head">
+            <span class="panel-head-title">LIVE FEED</span>
+            <div class="min-filter-wrap">
+              <select class="min-select" id="typeFilterSelect" title="İşlem türü">
+                <option value="ALL">tümü</option>
+                <option value="PERP">L/S</option>
+                <option value="SPOT">spot</option>
+              </select>
+              <select class="min-select" id="minAmountSelect" title="Minimum tutar">
+                <option value="0">$0+</option>
+                <option value="1000" selected>$1k+</option>
+                <option value="5000">$5k+</option>
+                <option value="10000">$10k+</option>
+                <option value="25000">$25k+</option>
+              </select>
+            </div>
+          </div>
+          <div class="live-chat-filters">
+            <div class="trader-pills" id="traderPills"></div>
+          </div>
+          <div class="terminal-body" id="terminalBody"></div>
+        </aside>
+      </div>
 
       <div class="prompt-bar">
         <span class="prompt-symbol">%</span>
@@ -427,7 +574,10 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button class="term-btn" id="btnResetDemo">Varsayılana Dön</button>
+        <div style="display:flex; gap:8px;">
+          <button class="term-btn" id="btnFinder" title="Hyperliquid açık pozisyondan cüzdan ara">cüzdan bul</button>
+          <button class="term-btn" id="btnResetDemo">Varsayılana Dön</button>
+        </div>
         <button class="btn-primary" id="btnSaveConfig">Kaydet ve Uygula</button>
       </div>
     </div>
@@ -610,21 +760,25 @@
             <input id="btRiskPct" class="cfg-input" type="number" min="1" max="100" step="0.5" value="20" required />
           </div>
           <div class="field-group">
-            <label class="field-label" for="btFeePct">Komisyon (%)</label>
+            <label class="field-label" for="btLeverage">Kaldıraç (x)</label>
+            <input id="btLeverage" class="cfg-input" type="number" min="1" max="50" step="0.5" value="1" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="btFeePct">Komisyon % (RT)</label>
             <input id="btFeePct" class="cfg-input" type="number" min="0" max="5" step="0.01" value="0.08" required />
           </div>
           <div class="field-group">
             <button id="btRunBtn" class="btn-primary" type="submit">Simüle Et</button>
           </div>
         </form>
-        <div id="btStatusLine" class="bt-status-line">Parametreleri seçip simülasyonu başlat. (Sadece kapalı işlemler: closedPnl !== 0)</div>
+        <div id="btStatusLine" class="bt-status-line">Parçalı dolumlar (5s pencere) gruplanarak simüle edilir.</div>
         <div class="bt-metrics-grid">
           <div class="stat-card"><span class="stat-label">Son Kasa</span><span id="btFinalEquity" class="stat-val">—</span></div>
           <div class="stat-card"><span class="stat-label">Toplam Getiri</span><span id="btTotalReturn" class="stat-val">—</span></div>
           <div class="stat-card"><span class="stat-label">Max Drawdown</span><span id="btMaxDrawdown" class="stat-val">—</span></div>
           <div class="stat-card"><span class="stat-label">Profit Factor</span><span id="btProfitFactor" class="stat-val">—</span></div>
           <div class="stat-card"><span class="stat-label">Win Rate</span><span id="btWinRate" class="stat-val">—</span></div>
-          <div class="stat-card"><span class="stat-label">Basit Sharpe</span><span id="btSharpe" class="stat-val">—</span></div>
+          <div class="stat-card"><span class="stat-label">Sharpe (İşlem)</span><span id="btSharpe" class="stat-val">—</span></div>
           <div class="stat-card"><span class="stat-label">Risk / Ödül</span><span id="btRiskReward" class="stat-val">—</span></div>
           <div class="stat-card"><span class="stat-label">İşlem Sayısı</span><span id="btTradeCount" class="stat-val">—</span></div>
         </div>
@@ -636,6 +790,36 @@
           <div id="btChartContainer" style="min-height:200px; display:flex; align-items:center; justify-content:center; color:#52525b; font-size:12px;">
             Simülasyon çalıştırıldığında grafik burada çizilir.
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Coin Detail Modal -->
+  <div id="coinDetailModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 780px;">
+      <div class="modal-header">
+        <span id="coinDetailTitle" style="display:inline-flex; align-items:center; gap:8px; font-weight:700;">COIN — Detay</span>
+        <button id="coinDetailCloseBtn" class="modal-close" type="button">[x]</button>
+      </div>
+      <div class="modal-content">
+        <div id="coinDetailSummary" class="stats-grid"></div>
+        <div class="pos-table-wrap">
+          <table class="pos-table">
+            <thead>
+              <tr>
+                <th>Trader</th>
+                <th>Yön</th>
+                <th>Kaldıraç</th>
+                <th>Büyüklük</th>
+                <th>Giriş</th>
+                <th>Anlık PnL / ROE</th>
+                <th>Likidasyon</th>
+                <th>Uzaklık %</th>
+              </tr>
+            </thead>
+            <tbody id="coinDetailBody"></tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -673,7 +857,7 @@
       soundOn: false,
       filterTrader: 'ALL',
       filterType: 'ALL',
-      minAmount: 0,
+      minAmount: 1000,
       trades: [],
       historyTrades: [],
       activeProfileHandle: null,
@@ -824,15 +1008,9 @@
 
     function renderSystemHeader() {
       const activeList = state.traders.filter(t => t.wallet.trim().length > 20);
-      const modeText = activeList.length > 0
-        ? `LIVE ON-CHAIN (${activeList.length} cüzdan aktif — gerçek veriler)`
-        : 'CÜZDAN BEKLENİYOR (quant veya wallets ile ekle)';
       windowTitle.textContent = activeList.length > 0 ? 'fomo-tracker — zsh (live)' : 'fomo-tracker — zsh (idle)';
-      const trackingStr = activeList.length > 0 ? activeList.map(t => escapeHtml(t.handle)).join(', ') : 'yok';
-      return `
-        <div class="sys-line"># fomo-tracker v2.0 | mode: ${modeText}</div>
-        <div class="sys-line"># tracking: ${trackingStr}</div>
-      `;
+      if (activeList.length === 0) return `<div class="sys-line"># cüzdan bekleniyor (wallets ile ekle)</div>`;
+      return `<div class="sys-line"># canlı akış aktif · ${activeList.length} cüzdan izleniyor</div>`;
     }
 
     function renderTrades() {
@@ -861,23 +1039,35 @@
           const usdPart = tr.pnlUsd !== null && tr.pnlUsd !== undefined
             ? ` (${tr.pnlUsd >= 0 ? '+' : '-'}$${Math.abs(Math.round(tr.pnlUsd)).toLocaleString('en-US')})`
             : '';
-          pnlHtml = `<span class="pnl-tag ${pnlCls}">${sign}${tr.pnlPct}%${usdPart}</span>`;
+          const baseNote = (tr.isPerp && (!tr.leverage || tr.leverage === 'PERP')) ? ' <span style="color:#71717a;font-size:10px;">(1x)</span>' : '';
+          pnlHtml = `<span class="pnl-tag ${pnlCls}">${sign}${tr.pnlPct}%${baseNote}${usdPart}</span>`;
         }
         const txLinkHtml = tr.txUrl ? `<a class="tx-link" href="${escapeHtml(tr.txUrl)}" target="_blank" rel="noopener">[tx ↗]</a>` : '';
+        const msgCls = isBull ? 'is-bull' : 'is-bear';
         return `
-          <div class="trade-row">
-            <span class="col-time">${formatTime(tr.time)}</span>
-            <span class="col-trader" data-trader="${escapeHtml(tr.handle)}" title="Geçmiş ve 24s/7g/30g istatistikleri gör">${escapeHtml(tr.handle)}</span>
-            <span class="col-side ${sideClass}">${tr.side}</span>
-            <span class="${levClass}">${escapeHtml(levText)}</span>
-            <span class="col-amount">${prefix}${formatUsd(tr.amountUsd)}</span>
-            <span class="col-token">
-              ${getCoinIconHtml(tr.token)}
-              <span>${escapeHtml(tr.token)}</span>
-              ${actionHtml}
-              ${pnlHtml}
-              ${txLinkHtml}
-            </span>
+          <div class="chat-msg ${msgCls}">
+            <div class="cm-top">
+              <span class="cm-left">
+                <span class="cm-time">${formatTime(tr.time).replace(/[\[\]]/g, '')}</span>
+                <span class="cm-trader col-trader" data-trader="${escapeHtml(tr.handle)}" title="Trader istatistiklerini gör">${escapeHtml(tr.handle)}</span>
+              </span>
+              <span style="display:inline-flex; align-items:center; gap:5px; flex-shrink:0;">
+                <span class="cm-side ${sideClass}">${tr.side}</span>
+                <span class="${levClass}" style="font-size:10px;">${escapeHtml(levText)}</span>
+              </span>
+            </div>
+            <div class="cm-bot">
+              <span class="cm-asset">
+                ${getCoinIconHtml(tr.token)}
+                <span>${escapeHtml(tr.token)}</span>
+                ${actionHtml}
+              </span>
+              <span style="display:inline-flex; align-items:center; gap:5px;">
+                <span class="cm-amt">${prefix}${formatUsd(tr.amountUsd)}</span>
+                ${pnlHtml}
+                ${txLinkHtml}
+              </span>
+            </div>
           </div>
         `;
       }).join('');
@@ -947,7 +1137,7 @@
               const coinKey = String(f.coin || 'PERP');
               const closedPnl = Number(f.closedPnl || 0);
               const last = grouped[grouped.length - 1];
-              if (last && last.coinKey === coinKey && last.dir === dir && Math.abs(tMs - last.tMs) <= 5000) {
+              if (last && last.coinKey === coinKey && last.dir === dir && Math.abs(tMs - last.tMs) <= 60000) {
                 last.usd += usd;
                 last.closedPnl += closedPnl;
                 last.tMs = Math.max(last.tMs, tMs);
@@ -1176,6 +1366,7 @@
 
     // --- Wallet Finder ---
     function openFinderModal() {
+      closeConfigModal();
       finderTargetSlot.innerHTML = state.traders.map((t, idx) =>
         `<option value="${idx}">Slot ${idx + 1}: ${escapeHtml(t.handle)}</option>`
       ).join('');
@@ -1373,6 +1564,8 @@
       let notifyEnabled = false;
       try { notifyEnabled = localStorage.getItem(STORAGE_KEY) === 'true'; } catch (e) {}
       const notifiedRegistry = new Map();
+      let lastSignals = [];
+      let lastClearinghouse = {};
 
       function normalizeTradeSide(trade) {
         const label = String(trade.actionLabel || '').toUpperCase();
@@ -1390,13 +1583,18 @@
         let totalLongUsd = 0;
         let totalShortUsd = 0;
 
-        const addEntry = (coin, side, handle, usd, sourceType) => {
+        const addEntry = (coin, side, handle, usd, sourceType, extra = {}) => {
           if (!coin || !side || !handle) return;
           if (!bucket.has(coin)) bucket.set(coin, { LONG: new Map(), SHORT: new Map() });
           const sideMap = bucket.get(coin)[side];
-          if (!sideMap.has(handle)) sideMap.set(handle, { handle, usd: 0, sources: new Set() });
+          if (!sideMap.has(handle)) {
+            sideMap.set(handle, { handle, usd: 0, pnl: 0, roePct: null, lev: null, sources: new Set() });
+          }
           const rec = sideMap.get(handle);
           rec.usd += Number.isFinite(usd) ? usd : 0;
+          if (Number.isFinite(extra.pnl)) rec.pnl += extra.pnl;
+          if (Number.isFinite(extra.roePct)) rec.roePct = extra.roePct;
+          if (extra.lev) rec.lev = extra.lev;
           rec.sources.add(sourceType);
         };
 
@@ -1411,9 +1609,12 @@
             if (!coin || !Number.isFinite(szi) || szi === 0) return;
             const side = szi > 0 ? 'LONG' : 'SHORT';
             const usd = Math.abs(parseFloat(pos.positionValue)) || (Math.abs(szi) * (parseFloat(pos.entryPx) || 0));
+            const pnl = parseFloat(pos.unrealizedPnl);
+            const roePct = Number.isFinite(parseFloat(pos.returnOnEquity)) ? parseFloat(pos.returnOnEquity) * 100 : null;
+            const lev = pos.leverage && pos.leverage.value ? `${pos.leverage.value}x` : null;
             if (side === 'LONG') totalLongUsd += usd;
             else totalShortUsd += usd;
-            addEntry(coin, side, trader.handle, usd, 'POS');
+            addEntry(coin, side, trader.handle, usd, 'POS', { pnl, roePct, lev });
           });
         });
 
@@ -1429,16 +1630,38 @@
 
         const signals = [];
         bucket.forEach((sides, coin) => {
-          ['LONG', 'SHORT'].forEach((side) => {
-            const traderMap = sides[side];
-            if (traderMap.size >= 2) {
-              const participants = Array.from(traderMap.values());
-              const totalUsd = participants.reduce((acc, p) => acc + p.usd, 0);
-              signals.push({ coin, side, count: participants.length, totalTraders: traders.length || 4, totalUsd, participants });
-            }
-          });
+          const hasL = sides.LONG.size > 0;
+          const hasS = sides.SHORT.size > 0;
+          if (hasL && hasS) {
+            const longs = Array.from(sides.LONG.values());
+            const shorts = Array.from(sides.SHORT.values());
+            const longUsd = longs.reduce((acc, p) => acc + p.usd, 0);
+            const shortUsd = shorts.reduce((acc, p) => acc + p.usd, 0);
+            const totalPnl = [...longs, ...shorts].reduce((acc, p) => acc + p.pnl, 0);
+            signals.push({
+              coin, side: 'CONFLICT',
+              count: longs.length + shorts.length,
+              totalTraders: traders.length || 4,
+              totalUsd: longUsd + shortUsd,
+              longUsd, shortUsd, totalPnl,
+              participants: [
+                ...longs.map(p => ({ ...p, dir: 'L' })),
+                ...shorts.map(p => ({ ...p, dir: 'S' }))
+              ]
+            });
+          } else {
+            ['LONG', 'SHORT'].forEach((side) => {
+              const traderMap = sides[side];
+              if (traderMap.size >= 2) {
+                const participants = Array.from(traderMap.values()).sort((a, b) => b.usd - a.usd);
+                const totalUsd = participants.reduce((acc, p) => acc + p.usd, 0);
+                const totalPnl = participants.reduce((acc, p) => acc + p.pnl, 0);
+                signals.push({ coin, side, count: participants.length, totalTraders: traders.length || 4, totalUsd, totalPnl, participants });
+              }
+            });
+          }
         });
-        signals.sort((a, b) => b.count - a.count || b.totalUsd - a.totalUsd);
+        signals.sort((a, b) => (a.side === 'CONFLICT' ? 1 : 0) - (b.side === 'CONFLICT' ? 1 : 0) || b.count - a.count || b.totalUsd - a.totalUsd);
         const totalOpenUsd = totalLongUsd + totalShortUsd;
         const longPct = totalOpenUsd > 0 ? (totalLongUsd / totalOpenUsd) * 100 : 50;
         return { signals, sentiment: { totalLongUsd, totalShortUsd, longPct, shortPct: 100 - longPct, totalOpenUsd } };
@@ -1462,34 +1685,144 @@
       }
 
       function renderSignals(signals) {
+        lastSignals = signals;
         const row = document.getElementById('consensusSignalsRow');
         const badge = document.getElementById('consensusCountBadge');
         const pulse = document.getElementById('consensusPulse');
         if (!row) return;
-        badge.textContent = `${signals.length} SİNYAL`;
-        pulse.classList.toggle('active', signals.length > 0);
+        const agreeCount = signals.filter(x => x.side !== 'CONFLICT').length;
+        const confCount = signals.length - agreeCount;
+        badge.textContent = confCount > 0 ? `${agreeCount} ORTAK · ${confCount} ÇATIŞMA` : `${agreeCount} ORTAK`;
+        pulse.classList.toggle('active', agreeCount > 0);
         if (signals.length === 0) {
-          row.innerHTML = '<div class="consensus-empty">AKTİF KONSENSÜS YOK (EN AZ 2 TRADER AYNI YÖNDE OLMALI)</div>';
+          row.innerHTML = '<div class="consensus-empty">Şu an en az 2 trader’ın ortak tuttuğu açık pozisyon yok. Yeni işlemler sağ akışta görünür.</div>';
           return;
         }
         row.innerHTML = signals.map((sig) => {
-          const sideCls = sig.side === 'LONG' ? 'long' : 'short';
-          const tradersHtml = sig.participants.map(p => `<span>${escapeHtml(p.handle)}[${Array.from(p.sources).join('+')}]</span>`).join(' ');
+          const sideCls = sig.side === 'LONG' ? 'long' : (sig.side === 'SHORT' ? 'short' : 'conflict');
+          const pnlClr = sig.totalPnl >= 0 ? '#4ade80' : '#f87171';
+          const pnlStr = sig.totalPnl !== 0 ? `${sig.totalPnl >= 0 ? '+' : '-'}${formatUsd(Math.abs(sig.totalPnl))} anlık` : 'Canlı pozisyon';
+          const handlesPreview = sig.participants.map(p => escapeHtml(p.handle)).join(', ');
+          const splitLine = sig.side === 'CONFLICT'
+            ? `<div style="font-size:11px;"><span style="color:#4ade80">L ${formatUsd(sig.longUsd)}</span> · <span style="color:#f87171">S ${formatUsd(sig.shortUsd)}</span></div>`
+            : `<div class="cc-big-usd">${formatUsd(sig.totalUsd)}</div>`;
           return `
-            <div class="consensus-chip ${sideCls}">
-              <span class="consensus-chip-coin">${getCoinIconHtml(sig.coin)}${escapeHtml(sig.coin)}</span>
-              <span class="consensus-chip-side ${sideCls}">${sig.side}</span>
-              <span class="consensus-chip-ratio">${sig.count}/${sig.totalTraders}</span>
-              <span class="consensus-chip-usd">${formatUsd(sig.totalUsd)}</span>
-              <span class="consensus-chip-traders">${tradersHtml}</span>
+            <div class="consensus-card ${sideCls}" data-coin="${escapeHtml(sig.coin)}" title="Detaylı pozisyon ve kaldıraç dağılımını gör">
+              <div class="cc-top">
+                <span class="cc-coin-wrap" style="font-size:14px;">${getCoinIconHtml(sig.coin)}${escapeHtml(sig.coin)}</span>
+                <span class="cc-badges">
+                  <span class="consensus-chip-side ${sideCls}">${sig.side}</span>
+                  <span class="consensus-chip-ratio">${sig.count}/${sig.totalTraders}</span>
+                </span>
+              </div>
+              <div>
+                ${splitLine}
+                <div class="cc-big-pnl" style="color:${pnlClr};">${pnlStr}</div>
+              </div>
+              <div class="cc-foot-hint">
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${handlesPreview}</span>
+                <span style="color:#a1a1aa; flex-shrink:0;">detay →</span>
+              </div>
             </div>
           `;
         }).join('');
       }
 
+      function formatPriceLocal(val) {
+        const num = Number(val);
+        if (!Number.isFinite(num) || num <= 0) return '—';
+        if (num >= 1000) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (num >= 1) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+        return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+      }
+
+      function openCoinDetail(coin) {
+        const modal = document.getElementById('coinDetailModal');
+        const titleEl = document.getElementById('coinDetailTitle');
+        const summaryEl = document.getElementById('coinDetailSummary');
+        const bodyEl = document.getElementById('coinDetailBody');
+        if (!modal || !titleEl) return;
+
+        const target = String(coin || '').toUpperCase();
+        const rows = [];
+        let longUsd = 0, shortUsd = 0, totalPnl = 0;
+
+        (state.traders || []).forEach(trader => {
+          const ch = lastClearinghouse[trader.wallet];
+          const positions = ch && Array.isArray(ch.assetPositions) ? ch.assetPositions : [];
+          positions.forEach(item => {
+            const p = item && item.position;
+            if (!p) return;
+            const c = String(p.coin || '').replace(/^[a-zA-Z0-9]+:/, '').toUpperCase().trim();
+            if (c !== target) return;
+            const szi = parseFloat(p.szi);
+            if (!Number.isFinite(szi) || szi === 0) return;
+            const isLong = szi > 0;
+            const posVal = Math.abs(parseFloat(p.positionValue)) || 0;
+            const markPx = Math.abs(szi) > 0 ? posVal / Math.abs(szi) : 0;
+            const liqPx = parseFloat(p.liquidationPx);
+            let liqDistPct = null;
+            if (Number.isFinite(liqPx) && liqPx > 0 && markPx > 0) {
+              liqDistPct = isLong ? ((markPx - liqPx) / markPx) * 100 : ((liqPx - markPx) / markPx) * 100;
+            }
+            const pnl = parseFloat(p.unrealizedPnl) || 0;
+            const roePct = (parseFloat(p.returnOnEquity) || 0) * 100;
+            if (isLong) longUsd += posVal; else shortUsd += posVal;
+            totalPnl += pnl;
+            rows.push({
+              handle: trader.handle,
+              side: isLong ? 'LONG' : 'SHORT',
+              lev: p.leverage && p.leverage.value ? `${p.leverage.value}x` : '—',
+              posVal,
+              entryPx: parseFloat(p.entryPx) || 0,
+              pnl, roePct,
+              liqPx: Number.isFinite(liqPx) && liqPx > 0 ? liqPx : null,
+              liqDistPct
+            });
+          });
+        });
+
+        rows.sort((a, b) => b.posVal - a.posVal);
+        const totalUsd = longUsd + shortUsd;
+        const pnlClr = totalPnl >= 0 ? '#4ade80' : '#f87171';
+        titleEl.innerHTML = `${getCoinIconHtml(target)}<span>${escapeHtml(target)} — Trader Pozisyon Dağılımı</span>`;
+        summaryEl.innerHTML = `
+          <div class="stat-card"><span class="stat-label">Toplam Hacim</span><span class="stat-val">${formatUsd(totalUsd)}</span></div>
+          <div class="stat-card"><span class="stat-label">Long / Short</span><span class="stat-val" style="font-size:12px;"><span style="color:#4ade80">${formatUsd(longUsd)}</span> / <span style="color:#f87171">${formatUsd(shortUsd)}</span></span></div>
+          <div class="stat-card"><span class="stat-label">Toplam Anlık PnL</span><span class="stat-val" style="color:${pnlClr}">${totalPnl >= 0 ? '+' : '-'}${formatUsd(Math.abs(totalPnl))}</span></div>
+          <div class="stat-card"><span class="stat-label">Aktif Trader</span><span class="stat-val">${rows.length} / ${(state.traders || []).length}</span></div>
+        `;
+        if (!rows.length) {
+          bodyEl.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px; color:#71717a;">Bu coin son 30 dk işlem akışında göründü; şu an açık pozisyon yok.</td></tr>';
+        } else {
+          bodyEl.innerHTML = rows.map(r => {
+            const sideCls = r.side === 'LONG' ? 'pos-side-long' : 'pos-side-short';
+            const rClr = r.pnl >= 0 ? '#4ade80' : '#f87171';
+            let distHtml = '<span style="color:#71717a">—</span>';
+            if (r.liqDistPct !== null) {
+              const dCls = r.liqDistPct < 5 ? 'pos-dist-crit' : r.liqDistPct < 15 ? 'pos-dist-warn' : 'pos-dist-safe';
+              distHtml = `<span class="${dCls}">${r.liqDistPct.toFixed(2)}%</span>`;
+            }
+            return `
+              <tr>
+                <td style="font-weight:600">${escapeHtml(r.handle)}</td>
+                <td><span class="pos-side-badge ${sideCls}">${r.side}</span></td>
+                <td>${escapeHtml(r.lev)}</td>
+                <td>${formatUsd(r.posVal)}</td>
+                <td>${formatPriceLocal(r.entryPx)}</td>
+                <td style="color:${rClr}">${r.pnl >= 0 ? '+' : '-'}${formatUsd(Math.abs(r.pnl))} (${r.roePct >= 0 ? '+' : ''}${r.roePct.toFixed(1)}%)</td>
+                <td style="color:#fbbf24">${r.liqPx ? formatPriceLocal(r.liqPx) : '—'}</td>
+                <td>${distHtml}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+        modal.classList.add('open');
+      }
+
       function maybeNotify(signals, nowMs) {
         if (!notifyEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
-        signals.forEach((sig) => {
+        signals.filter(sig => sig.side !== 'CONFLICT').forEach((sig) => {
           const key = `${sig.coin}:${sig.side}`;
           const prev = notifiedRegistry.get(key);
           if (!prev || sig.count > prev.count || (nowMs - prev.lastNotifiedAt >= NOTIFY_COOLDOWN_MS)) {
@@ -1533,10 +1866,22 @@
       function init() {
         const btn = document.getElementById('consensusNotifyBtn');
         if (btn) btn.addEventListener('click', toggleNotifications);
+        const grid = document.getElementById('consensusSignalsRow');
+        if (grid) {
+          grid.addEventListener('click', (e) => {
+            const card = e.target.closest('.consensus-card[data-coin]');
+            if (card) openCoinDetail(card.dataset.coin);
+          });
+        }
+        const detailModal = document.getElementById('coinDetailModal');
+        const detailClose = document.getElementById('coinDetailCloseBtn');
+        if (detailClose) detailClose.addEventListener('click', () => detailModal.classList.remove('open'));
+        if (detailModal) detailModal.addEventListener('click', (e) => { if (e.target === detailModal) detailModal.classList.remove('open'); });
         syncNotifyUI();
       }
 
       function update(clearinghouseMap = {}) {
+        lastClearinghouse = clearinghouseMap || {};
         const nowMs = Date.now();
         const { signals, sentiment } = analyze(clearinghouseMap, nowMs);
         renderSentiment(sentiment);
@@ -1722,6 +2067,7 @@
       const traderSelect = document.getElementById('btTraderSelect');
       const initialCapEl = document.getElementById('btInitialCapital');
       const riskPctEl = document.getElementById('btRiskPct');
+      const leverageEl = document.getElementById('btLeverage');
       const feePctEl = document.getElementById('btFeePct');
       const runBtn = document.getElementById('btRunBtn');
       const statusLine = document.getElementById('btStatusLine');
@@ -1755,18 +2101,45 @@
         return fills;
       }
 
-      function simulate(fills, initialCap, riskPct, feePct) {
-        const closed = fills.filter(f => Number(f.closedPnl) !== 0 && Math.abs(Number(f.px) * Number(f.sz)) > 0)
+      function groupClosedFills(fills) {
+        const rawClosed = fills
+          .filter(f => Number(f.closedPnl) !== 0 && Math.abs(Number(f.px) * Number(f.sz)) > 0)
           .sort((a, b) => Number(a.time || 0) - Number(b.time || 0));
-        if (!closed.length) return null;
+        const grouped = [];
+        for (const f of rawClosed) {
+          const coin = String(f.coin || '');
+          const dir = String(f.dir || f.side || '');
+          const tMs = Number(f.time || 0);
+          const notional = Math.abs(Number(f.px) * Number(f.sz));
+          const closedPnl = Number(f.closedPnl || 0);
+          const last = grouped[grouped.length - 1];
+          if (last && last.coin === coin && last.dir === dir && Math.abs(tMs - last.endTime) <= 5000) {
+            last.notional += notional;
+            last.closedPnl += closedPnl;
+            last.endTime = Math.max(last.endTime, tMs);
+            last.fillCount += 1;
+          } else {
+            grouped.push({ coin, dir, time: tMs, endTime: tMs, notional, closedPnl, fillCount: 1 });
+          }
+        }
+        return { rawCount: rawClosed.length, trades: grouped };
+      }
+
+      function simulate(fills, initialCap, riskPct, leverage, feePct) {
+        const { rawCount, trades } = groupClosedFills(fills);
+        if (!trades.length) return null;
+        const lev = Math.max(1, Number(leverage) || 1);
         let equity = initialCap, peak = initialCap, maxDd = 0, wins = 0, losses = 0, grossP = 0, grossL = 0;
         const rets = [];
-        const curve = [{ equity: initialCap, time: Number(closed[0].time || Date.now()) }];
-        for (const t of closed) {
-          const notional = Math.abs(Number(t.px) * Number(t.sz));
-          const rawRet = Math.max(-1, Number(t.closedPnl) / notional);
+        const curve = [{ equity: initialCap, time: trades[0].time || Date.now() }];
+        for (const t of trades) {
+          if (equity <= 0) { curve.push({ equity: 0, time: t.endTime }); continue; }
+          const rawMove = t.closedPnl / t.notional;
           const alloc = equity * (riskPct / 100);
-          const netPnl = (alloc * rawRet) - (alloc * (feePct / 100));
+          const posNotional = alloc * lev;
+          const grossTradePnl = posNotional * rawMove;
+          const feeCost = posNotional * (feePct / 100);
+          const netPnl = Math.max(-alloc, grossTradePnl - feeCost);
           const prev = equity;
           equity = Math.max(0, prev + netPnl);
           if (prev > 0) rets.push(netPnl / prev);
@@ -1775,23 +2148,23 @@
           if (equity > peak) peak = equity;
           const dd = peak > 0 ? ((peak - equity) / peak) * 100 : 0;
           if (dd > maxDd) maxDd = dd;
-          curve.push({ equity, time: Number(t.time || 0) });
+          curve.push({ equity, time: t.endTime });
         }
         const totalRet = ((equity - initialCap) / initialCap) * 100;
         const pf = grossL > 0 ? grossP / grossL : (grossP > 0 ? Infinity : 0);
-        const wr = (wins / closed.length) * 100;
+        const wr = (wins / trades.length) * 100;
         const rr = (losses > 0 && wins > 0) ? (grossP / wins) / (grossL / losses) : 0;
         let sharpe = 0;
         if (rets.length > 1) {
           const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
           const sd = Math.sqrt(rets.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / (rets.length - 1));
-          sharpe = sd > 0 ? (mean / sd) * Math.sqrt(rets.length) : 0;
+          sharpe = sd > 0 ? (mean / sd) : 0;
         }
-        return { total: closed.length, wins, losses, initialCap, finalEquity: equity, totalRet, maxDd, pf, wr, rr, sharpe, curve };
+        return { rawCount, total: trades.length, wins, losses, initialCap, finalEquity: equity, totalRet, maxDd, pf, wr, rr, sharpe, lev, feePct, curve };
       }
 
       function renderChart(r) {
-        const w = 820, h = 210, pad = { t: 16, r: 14, b: 24, l: 68 };
+        const w = 820, h = 210, pad = { t: 16, r: 16, b: 24, l: 68 };
         const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
         const vals = r.curve.map(p => p.equity);
         let minV = Math.min(...vals, r.initialCap), maxV = Math.max(...vals, r.initialCap);
@@ -1804,13 +2177,17 @@
         const fill = r.finalEquity >= r.initialCap ? 'rgba(74,222,128,0.12)' : 'rgba(248,113,113,0.12)';
         const startD = new Date(r.curve[0].time).toLocaleDateString('tr-TR');
         const endD = new Date(r.curve[r.curve.length - 1].time).toLocaleDateString('tr-TR');
-        chartRange.textContent = `${startD} → ${endD}`;
+        const lastX = xOf(r.curve.length - 1).toFixed(1);
+        const lastY = yOf(r.finalEquity).toFixed(1);
+        chartRange.textContent = `${startD} → ${endD} (${r.lev}x)`;
         chartContainer.innerHTML = `
           <svg class="bt-chart-svg" viewBox="0 0 ${w} ${h}">
             <line x1="${pad.l}" y1="${yOf(r.initialCap).toFixed(1)}" x2="${w - pad.r}" y2="${yOf(r.initialCap).toFixed(1)}" stroke="#3f3f46" stroke-dasharray="4 4"/>
             <polygon points="${area}" fill="${fill}"/>
             <polyline points="${pts}" fill="none" stroke="${clr}" stroke-width="2"/>
+            <circle cx="${lastX}" cy="${lastY}" r="3.5" fill="${clr}"/>
             <text x="${pad.l - 6}" y="${pad.t + 8}" fill="#71717a" font-size="10" text-anchor="end">${formatUsd(maxV)}</text>
+            <text x="${pad.l - 6}" y="${yOf(r.initialCap) + 3}" fill="#a1a1aa" font-size="9" text-anchor="end">${formatUsd(r.initialCap)}</text>
             <text x="${pad.l - 6}" y="${pad.t + ph}" fill="#71717a" font-size="10" text-anchor="end">${formatUsd(minV)}</text>
           </svg>
         `;
@@ -1819,13 +2196,13 @@
       async function runSim(e) {
         if (e) e.preventDefault();
         const wallet = traderSelect.value;
-        const cap = Number(initialCapEl.value), risk = Number(riskPctEl.value), fee = Number(feePctEl.value);
+        const cap = Number(initialCapEl.value), risk = Number(riskPctEl.value), lev = Number(leverageEl.value), fee = Number(feePctEl.value);
         if (!wallet || !(cap > 0)) { setStatus('Geçerli trader ve kasa girin.', 'error'); return; }
         runBtn.disabled = true;
         setStatus('Hyperliquid geçmiş işlemleri çekiliyor...');
         try {
           const fills = await fetchFills(wallet);
-          const res = simulate(fills, cap, risk, fee);
+          const res = simulate(fills, cap, risk, lev, fee);
           if (!res) { setStatus('Kapanmış (closedPnl !== 0) işlem bulunamadı.', 'error'); return; }
           const pos = res.finalEquity >= res.initialCap;
           const setM = (id, txt, color) => { const el = document.getElementById(id); el.textContent = txt; el.style.color = color || '#ffffff'; };
@@ -1834,11 +2211,11 @@
           setM('btMaxDrawdown', `-${res.maxDd.toFixed(2)}%`, '#f87171');
           setM('btProfitFactor', Number.isFinite(res.pf) ? res.pf.toFixed(2) : '∞', res.pf >= 1 ? '#4ade80' : '#f87171');
           setM('btWinRate', `%${res.wr.toFixed(1)}`, res.wr >= 50 ? '#4ade80' : '#ffffff');
-          setM('btSharpe', res.sharpe.toFixed(2), res.sharpe >= 1 ? '#4ade80' : '#ffffff');
+          setM('btSharpe', res.sharpe.toFixed(2), res.sharpe >= 0.2 ? '#4ade80' : '#ffffff');
           setM('btRiskReward', `${res.rr.toFixed(2)}x`);
           setM('btTradeCount', `${res.total} (${res.wins}W/${res.losses}L)`);
           renderChart(res);
-          setStatus(`Tamamlandı: ${res.total} kapalı işlem kronolojik simüle edildi.`, 'ok');
+          setStatus(`Tamamlandı: ${res.rawCount} parçalı dolum → ${res.total} gerçek işlem (${res.lev}x kaldıraç, %${res.feePct} RT komisyon).`, 'ok');
         } catch (err) {
           setStatus(`Hata: ${err.message}`, 'error');
         } finally {
