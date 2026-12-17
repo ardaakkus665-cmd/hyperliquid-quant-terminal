@@ -2,7 +2,7 @@
 
 A zero-setup, single-file browser terminal for tracking real-time Hyperliquid on-chain trades, open positions, liquidation risk, statistical consensus signals, and copy-trade backtests.
 
-**Live Demo:** https://ardaakkus665-cmd.github.io/hyperliquid-quant-terminal/
+**Live Demo:** https://ardaakkus665-cmd.github.io/hyperliquid-quant-terminal/?v=2)/
 
 ## Features
 - **Live On-Chain Trade Feed:** Fetches real trades directly from `api.hyperliquid.xyz` with direction, leverage, notional size, and leveraged **Margin ROI (%)**.
